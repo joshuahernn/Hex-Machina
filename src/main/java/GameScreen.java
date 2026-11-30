@@ -27,6 +27,7 @@ public class GameScreen extends ScreenAdapter {
     public GameScreen(Main game, HeroClass heroClass) {
         this.game = game;
         player = new Hero(heroClass, tileMap, world, tileMap.getPlayerSpawns().get(0));
+        world.addHero(player);
         Pixmap cursorImage = new Pixmap(Gdx.files.internal("ui/crosshair.png"));
         crosshair = Gdx.graphics.newCursor(cursorImage, cursorImage.getWidth() / 2, cursorImage.getHeight() / 2);
         cursorImage.dispose();

@@ -44,6 +44,11 @@ public enum EffectType {
     CRYSTAL_MAGENTA("effects/crystal_magenta.png", 44, 23, 8, 8, 20, true, 32, 11),
     SLUG_RED("effects/slug_red.png", 200, 40, 2, 12, 20, true, 184, 18),
     CORE_RED("effects/core_red.png", 50, 25, 8, 8, 20, true, 37, 12),
+    // what the robots fire: the caster's orb, and the gunner's rocket and the blast it makes.
+    // The rocket and the blast are drawn by make_effects.py; the pivot is the middle of the rocket's body and of the blast.
+    ORB_ENEMY("effects/orb_enemy.png", 144, 60, 3, 16, 20, true, 108, 30),
+    ROCKET("effects/rocket.png", 23, 9, 4, 4, 12, true, 15, 4),
+    BLAST("effects/blast.png", 41, 41, 9, 9, 18, false, 20, 20),
     // the streak that follows a charged arrow, a little thicker than the arrow at its head and
     // thinning out behind; drawn by make_effects.py, not pixelfx
     TRAIL_EMBER("effects/trail_ember.png", 38, 7, 6, 6, 20, true, 37, 3),

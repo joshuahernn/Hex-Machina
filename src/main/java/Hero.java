@@ -4,7 +4,6 @@
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Cursor;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -18,6 +17,7 @@ import com.badlogic.gdx.math.Vector3;
 
 import java.util.HashMap; // Pairs each direction key (like "n" for north) with its sprite frame.
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * A player character that walks around a TileMap: the knight, mage, or ranger.
@@ -221,7 +221,6 @@ public class Hero {
     private final Color sleeveLit;
     private final Color sleeveShade;
     private final Color sleeveOutline;
-    private final Cursor customCursor;
     private final Map<String, TextureRegion> facingFrames = new HashMap<>();
     private final Map<String, TextureRegion[]> walkFrames = new HashMap<>(); // the walk cycle for each facing
     private final Map<String, Integer> facingIndex = new HashMap<>(); // column of each facing in the sprite sheets
@@ -282,6 +281,7 @@ public class Hero {
     private float punchFrom; // How far out the fist was when the punch began: drawn back, if it was charged.
     private float punchRaise; // And how far it was lifted.
     private boolean blocking;
+    private Consumer<PlayerState> attackListener;
 
     public Hero(HeroClass heroClass, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
         this(heroClass, tileMap, world, spawnTile, Input.Keys.W, Input.Keys.S, Input.Keys.A, Input.Keys.D);
@@ -324,14 +324,6 @@ public class Hero {
 
         equip(heroClass.startingWeapon);
         setOffHand(heroClass.startingOffHand);
-
-        // crosshair: always shown, since the hero always aims at the mouse
-        Pixmap pixmap = new Pixmap(Gdx.files.internal("ui/crosshair.png"));
-        int xHotspot = pixmap.getWidth() / 2;
-        int yHotspot = pixmap.getHeight() / 2;
-        customCursor = Gdx.graphics.newCursor(pixmap, xHotspot, yHotspot);
-        pixmap.dispose();
-        Gdx.graphics.setCursor(customCursor);
     }
 
     private int held(int key) {
@@ -526,21 +518,21 @@ public class Hero {
     }
 
     /** The moment a swing's wind-up ends and the blade comes across, the blow lands and the slash shows. */
-    private void landSwing() {
+    private void landSwing(boolean heavy, boolean mirrored) {
         swingLanded = true;
         if (weapon == null) return;
-        float damage = getAttackDamage() * (swingHeavy ? HEAVY_DAMAGE_FACTOR : 1f);
+        float damage = getAttackDamage() * (heavy ? HEAVY_DAMAGE_FACTOR : 1f);
         // The slash traces the blade, which turns about the hand, so it is centered on the hand.
         int column = facingIndex.get(facing);
         float handX = Math.round(x - FRAME_WIDTH / 2f) + weaponSprite.getGripX(column);
         float handY = Math.round(y - FEET_OFFSET) + weaponSprite.getGripY(column);
-        EffectType slash = swingHeavy ? weapon.heavyEffect : weapon.lightEffect;
+        EffectType slash = heavy ? weapon.heavyEffect : weapon.lightEffect;
         // A blade in the far hand, or swung at something up the screen, cuts on the far side of the hero.
         boolean farSide = weaponSprite.isBehindBody(column) || MathUtils.sinDeg(aimAngle) > AIMING_AWAY;
         // The slash is drawn cutting downward when it points right; aiming left it is mirrored to match the blade.
-        world.playEffect(slash, handX, handY, slash.turnsWithAim() ? aimAngle : 0f, farSide, swingSide < 0f);
+        world.playEffect(slash, handX, handY, slash.turnsWithAim() ? aimAngle : 0f, farSide, mirrored);
         world.addMeleeHit(x + MathUtils.cosDeg(aimAngle) * MELEE_REACH, y + MathUtils.sinDeg(aimAngle) * MELEE_REACH,
-                swingHeavy ? HEAVY_MELEE_RADIUS : MELEE_RADIUS, damage);
+                heavy ? HEAVY_MELEE_RADIUS : MELEE_RADIUS, damage);
     }
 
     /** Attacks toward the mouse: a punch, a swing, an arrow, or a bolt, depending on what is in hand. */
@@ -656,22 +648,7 @@ public class Hero {
         blocking = offHandShown() && Gdx.input.isButtonPressed(Input.Buttons.RIGHT);
 
         // left click: tap for a light attack, hold and release for a heavy one
-        cooldown = Math.max(0f, cooldown - deltaSeconds);
-        lungeTimer = Math.max(0f, lungeTimer - deltaSeconds);
-        punchTimer = Math.max(0f, punchTimer - deltaSeconds);
-        if (swingTime >= 0f) {
-            swingTime += deltaSeconds;
-            if (!swingLanded && swingTime >= swingWindup) landSwing();
-            if (swingTime >= swingLength()) swingTime = -1f;
-        }
-        if (quickDraw >= 0f) {
-            quickDraw += deltaSeconds;
-            if (quickDraw >= QUICK_DRAW_TIME) {
-                quickDraw = -1f;
-                shoot(false);
-                lungeTimer = LUNGE_TIME;
-            }
-        }
+        advanceAttacks(deltaSeconds, true);
         boolean attackHeld = Gdx.input.isButtonPressed(Input.Buttons.LEFT);
         if (blocking) {
             charging = false;
@@ -682,7 +659,9 @@ public class Hero {
             chargeTime += deltaSeconds;
         } else if (charging) {
             charging = false;
-            attack(chargeTime >= HEAVY_CHARGE_TIME);
+            boolean heavy = chargeTime >= HEAVY_CHARGE_TIME;
+            reportAttack(AttackEvent.Kind.RELEASE, heavy);
+            attack(heavy);
         }
 
         int dx = held(rightKey) - held(leftKey);
@@ -721,6 +700,117 @@ public class Hero {
     /** The map row the hero's feet are in, used to draw the hero in front of or behind walls. */
     public int getRow() {
         return TileMap.rowAt(y);
+    }
+
+    private void advanceAttacks(float deltaSeconds, boolean localPlayer) {
+        cooldown = Math.max(0f, cooldown - deltaSeconds);
+        lungeTimer = Math.max(0f, lungeTimer - deltaSeconds);
+        punchTimer = Math.max(0f, punchTimer - deltaSeconds);
+        if (swingTime >= 0f) {
+            swingTime += deltaSeconds;
+            if (localPlayer && !swingLanded && swingTime >= swingWindup) {
+                reportAttack(AttackEvent.Kind.MELEE_HIT, swingHeavy);
+                landSwing(swingHeavy, swingSide < 0f);
+            }
+            if (swingTime >= swingLength()) {
+                swingTime = -1f;
+            }
+        }
+        if (quickDraw >= 0f) {
+            quickDraw += deltaSeconds;
+            if (quickDraw >= QUICK_DRAW_TIME) {
+                quickDraw = -1f;
+                if (localPlayer) {
+                    reportAttack(AttackEvent.Kind.BOW_SHOT, false);
+                    shoot(false);
+                    lungeTimer = LUNGE_TIME;
+                }
+            }
+        }
+    }
+
+    public void setAttackListener(Consumer<PlayerState> listener) {
+        attackListener = listener;
+    }
+
+    private void reportAttack(AttackEvent.Kind kind, boolean heavy) {
+        if (attackListener == null) {
+            return;
+        }
+
+        PlayerState state = networkState(0);
+        state.attack = new AttackEvent();
+        state.attack.kind = kind;
+        state.attack.heavy = heavy;
+        state.attack.mirrored = swingSide < 0f;
+        state.attack.targetX = mouse.x;
+        state.attack.targetY = mouse.y;
+        attackListener.accept(state);
+    }
+
+    public void updateRemoteAttacks(float deltaSeconds) {
+        advanceAttacks(deltaSeconds, false);
+    }
+
+    public void playRemoteAttack(PlayerState state) {
+        applyNetworkState(state);
+        AttackEvent event = state.attack;
+        mouse.set(event.targetX, event.targetY, 0f);
+
+        switch (event.kind) {
+            case RELEASE:
+                attack(event.heavy);
+                break;
+            case MELEE_HIT:
+                landSwing(event.heavy, event.mirrored);
+                break;
+            case BOW_SHOT:
+                quickDraw = -1f;
+                shoot(false);
+                lungeTimer = LUNGE_TIME;
+                break;
+        }
+    }
+
+    public PlayerState networkState(int playerId) {
+        PlayerState state = new PlayerState();
+        state.id = playerId;
+        state.x = x;
+        state.y = y;
+        state.facing = facing;
+        state.moving = moving;
+        state.walkTime = animationTime;
+        state.heroClass = heroClass;
+        state.weapon = weapon;
+        state.offHand = offHand;
+        state.aimAngle = aimAngle;
+        state.charging = charging;
+        state.chargeTime = chargeTime;
+        state.blocking = blocking;
+        return state;
+    }
+
+    public void applyNetworkState(PlayerState state) {
+        if (weapon != state.weapon) {
+            equip(state.weapon);
+        }
+        if (offHand != state.offHand) {
+            setOffHand(state.offHand);
+        }
+        x = state.x;
+        y = state.y;
+        facing = state.facing;
+        if (!facingIndex.containsKey(facing)) facing = "s";
+        if (state.aimAngle == null) {
+            aimAngle = FACING_ANGLE[facingIndex.get(facing)];
+        } else {
+            aimAngle = state.aimAngle;
+        }
+        moving = state.moving;
+        animationTime = state.walkTime;
+        charging = state.charging;
+        chargeTime = state.chargeTime;
+        blocking = state.blocking;
     }
 
     public void draw(SpriteBatch batch) {
@@ -1230,8 +1320,6 @@ public class Hero {
     }
 
     public void dispose() {
-        Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow);
-        customCursor.dispose();
         texture.dispose();
         walkTexture.dispose();
         fistTexture.dispose();

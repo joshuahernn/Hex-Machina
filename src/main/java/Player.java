@@ -25,6 +25,7 @@ public class Player {
         {"nw", "n", "ne"}
     };
 
+
     private final TextureAtlas atlas;
     private final Cursor customCursor;
     private final Map<String, Array<TextureAtlas.AtlasRegion>> idleFrames = new HashMap<>();
@@ -38,6 +39,14 @@ public class Player {
     private Array<TextureAtlas.AtlasRegion> frames;
     private float animationTime;
     private float loopSeconds = IDLE_LOOP_SECONDS;
+
+    public float getX() { 
+        return x;
+    }
+
+    public float getY() {
+        return y;
+    }
 
     public Player() {
         this("characters/sunnyside-soldier", Input.Keys.W, Input.Keys.S, Input.Keys.A, Input.Keys.D, 0);

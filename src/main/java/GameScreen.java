@@ -67,6 +67,16 @@ public class GameScreen extends ScreenAdapter {
         }
 
         ScreenUtils.clear(0.24f, 0.26f, 0.28f, 1);
+        int playerId = networking.getLocalPlayerId();
+        world.setEnemyReplica(playerId == Networking.CLIENT_PLAYER_ID);
+        if (playerId == Networking.CLIENT_PLAYER_ID) {
+            EnemyWorldState enemies = networking.pollEnemyState();
+            if (enemies != null) world.applyEnemyState(enemies);
+            HeroHit hit;
+            while ((hit = networking.pollHeroHit()) != null) {
+                player.applyHit(hit);
+            }
+        }
         updateRemoteHero(delta);
         world.update(delta);
         player.update(delta, mapCamera.camera);
@@ -77,10 +87,12 @@ public class GameScreen extends ScreenAdapter {
         sendTimer += delta;
         if (sendTimer >= SEND_INTERVAL_SECONDS) {
             sendTimer %= SEND_INTERVAL_SECONDS;
-            int playerId = networking.getLocalPlayerId();
             if (playerId != 0) {
                 PlayerState state = player.networkState(playerId);
                 networking.sendPosition(json.toJson(state));
+                if (playerId == Networking.HOST_PLAYER_ID) {
+                    networking.sendEnemyState(world.captureEnemyState());
+                }
             }
         }
 
@@ -104,6 +116,7 @@ public class GameScreen extends ScreenAdapter {
         if (remoteHero == null || remoteHero.getHeroClass() != remote.heroClass) {
             removeRemoteHero();
             remoteHero = new Hero(remote.heroClass, tileMap, world, tileMap.getPlayerSpawns().get(0));
+            remoteHero.setHitListener(networking::sendHeroHit);
             world.addHero(remoteHero);
         }
         remoteHero.updateRemoteAttacks(delta);

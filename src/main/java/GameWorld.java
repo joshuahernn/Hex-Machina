@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.IntMap;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -15,7 +16,7 @@ import java.util.Iterator;
  * the floor, arrows and bolts in flight, effects playing (slashes, impacts), and the robots.
  *
  * It also settles who hits whom. Heroes' melee blows (getMeleeHits) and shots damage robots;
- * robots' shots damage heroes. As of now, the robots are run locally.
+ * robots' shots damage heroes. During co-op the host runs the robots and resolves hits.
  */
 public class GameWorld {
     /**
@@ -157,6 +158,8 @@ public class GameWorld {
     private final ArrayList<MeleeHit> meleeHits = new ArrayList<>();
     private final EnumMap<EnemyType, Enemy.Art> enemyArt = new EnumMap<>(EnemyType.class);
     private final ArrayList<EnemyAI> enemies = new ArrayList<>();
+    private final IntMap<Enemy> replicaRobots = new IntMap<>();
+    private EnemyWorldState replicaState; // null while this world runs its own robots
     private final ArrayList<Hero> heroes = new ArrayList<>();
     private final Texture pixelTexture; // one white pixel, stretched and tinted to draw the bars
     private final DetectionZone detectionZone;
@@ -238,7 +241,70 @@ public class GameWorld {
 
     /** How many robots are still standing. */
     public int getEnemyCount() {
-        return enemies.size();
+        return replicaState == null ? enemies.size() : replicaState.robots.length;
+    }
+
+    private Enemy visibleEnemy(int index) {
+        if (replicaState == null) return enemies.get(index).getEnemy();
+        return replicaRobots.get(replicaState.robots[index].id);
+    }
+
+    /** Hide the solo encounter on joining. Resume it if the host disconnects. */
+    public void setEnemyReplica(boolean enabled) {
+        if (enabled == (replicaState != null)) return;
+        replicaState = enabled ? new EnemyWorldState() : null;
+        replicaRobots.clear();
+        detectionZone.clear();
+        meleeHits.clear();
+        // Shots from the previous encounter must not hit anyone in the new one.
+        projectiles.clear();
+    }
+
+    public EnemyWorldState captureEnemyState() {
+        if (replicaState != null) return replicaState;
+        EnemyWorldState state = new EnemyWorldState();
+        state.robots = new EnemyWorldState.Robot[enemies.size()];
+        for (int i = 0; i < enemies.size(); i++) {
+            EnemyAI ai = enemies.get(i);
+            state.robots[i] = ai.getEnemy().snapshot(ai.isZoneShown(), ai.isNoticing());
+        }
+        ArrayList<EnemyWorldState.Shot> shots = new ArrayList<>();
+        for (Projectile projectile : projectiles) {
+            if (!projectile.hostile) continue;
+            EnemyWorldState.Shot shot = new EnemyWorldState.Shot();
+            shot.sprite = projectile.sprite;
+            shot.x = projectile.x;
+            shot.y = projectile.y;
+            shot.height = projectile.height();
+            shot.rotation = projectile.drawnRotation();
+            shot.flown = projectile.flown();
+            shot.time = projectile.time;
+            shot.behindHeroes = projectile.velocityY > 0f;
+            shots.add(shot);
+        }
+        state.shots = shots.toArray(new EnemyWorldState.Shot[0]);
+        return state;
+    }
+
+    public void applyEnemyState(EnemyWorldState state) {
+        if (replicaState == null) return;
+        int cols = tileMap.getCols();
+        for (EnemyWorldState.Robot robot : state.robots) {
+            if (robot.id >= cols * tileMap.getRows()) return;
+        }
+        detectionZone.clear();
+        for (EnemyWorldState.Robot robot : state.robots) {
+            Enemy enemy = replicaRobots.get(robot.id);
+            if (enemy == null || enemy.type != robot.type) {
+                GridPoint2 spawn = new GridPoint2(robot.id % cols, robot.id / cols);
+                enemy = new Enemy(robot.type, enemyArt.get(robot.type), tileMap, spawn);
+                replicaRobots.put(robot.id, enemy);
+            }
+            enemy.applySnapshot(robot);
+            if (robot.zoneShown) detectionZone.add(robot.x, robot.y, robot.lookAngle, robot.noticing);
+        }
+        // Only IDs in this update are drawn or hit. A missing robot has died on the host.
+        replicaState = state;
     }
 
     /** Fires a robot's shot from the floor spot (x, y) toward `rotation` degrees. It hits heroes, not robots. */
@@ -282,13 +348,6 @@ public class GameWorld {
         Hero nearest = nearestHero(enemy.getX(), enemy.getY());
         if (nearest != null) ai.alertAt(nearest.getX(), nearest.getY());
         return false;
-    }
-
-    private EnemyAI enemyStruckAt(float x, float y) {
-        for (EnemyAI ai : enemies) {
-            if (ai.getEnemy().isStruckAt(x, y)) return ai;
-        }
-        return null;
     }
 
     /** Leaves a weapon on the floor at (x, y), pointing `rotation` degrees (0 = right, counterclockwise). */
@@ -352,7 +411,7 @@ public class GameWorld {
 
     /** Records where a melee blow landed this frame. */
     public void addMeleeHit(float x, float y, float radius, float damage) {
-        meleeHits.add(new MeleeHit(x, y, radius, damage));
+        if (replicaState == null) meleeHits.add(new MeleeHit(x, y, radius, damage));
     }
 
     /** The melee blows that landed since the last update. */
@@ -362,6 +421,11 @@ public class GameWorld {
 
     /** Call once a frame, before the heroes update. */
     public void update(float deltaSeconds) {
+        if (replicaState == null) updateEnemies(deltaSeconds);
+        updateEffectsAndProjectiles(deltaSeconds);
+    }
+
+    private void updateEnemies(float deltaSeconds) {
         // The blows the heroes struck last frame land on the robots now.
         for (MeleeHit hit : meleeHits) {
             for (Iterator<EnemyAI> it = enemies.iterator(); it.hasNext(); ) {
@@ -401,7 +465,9 @@ public class GameWorld {
                 b.nudge(-apartX * push, -apartY * push);
             }
         }
+    }
 
+    private void updateEffectsAndProjectiles(float deltaSeconds) {
         for (Iterator<Effect> it = effects.iterator(); it.hasNext(); ) {
             Effect effect = it.next();
             effect.time += deltaSeconds;
@@ -421,25 +487,12 @@ public class GameWorld {
                 float nextY = projectile.y + projectile.velocityY / speed * step;
                 if (tileMap.isSolidAt(nextX, nextY)) {
                     stopped = true;
-                } else if (projectile.hostile && heroStruckAt(nextX, nextY + projectile.height()) != null) {
-                    heroStruckAt(nextX, nextY + projectile.height()).takeDamage(projectile.damage,
-                            projectile.x - projectile.velocityX, projectile.y - projectile.velocityY);
-                    projectile.x = nextX;
-                    projectile.y = nextY;
-                    stopped = true;
-                } else if (!projectile.hostile && enemyStruckAt(nextX, nextY + projectile.height()) != null) {
-                    EnemyAI struck = enemyStruckAt(nextX, nextY + projectile.height());
-                    if (damageEnemy(struck, projectile.damage, projectile.x - projectile.velocityX, projectile.y - projectile.velocityY)) {
-                        enemies.remove(struck);
-                    }
-                    projectile.x = nextX;
-                    projectile.y = nextY;
-                    stopped = true;
                 } else {
+                    boolean hit = hitTarget(projectile, nextX, nextY + projectile.height());
                     projectile.x = nextX;
                     projectile.y = nextY;
                     projectile.distanceLeft -= step;
-                    if (projectile.distanceLeft <= 0) stopped = true;
+                    stopped = hit || projectile.distanceLeft <= 0;
                 }
             }
             if (stopped) {
@@ -450,11 +503,26 @@ public class GameWorld {
         }
     }
 
-    private Hero heroStruckAt(float x, float y) {
-        for (Hero hero : heroes) {
-            if (hero.isStruckAt(x, y)) return hero;
+    private boolean hitTarget(Projectile projectile, float x, float y) {
+        float fromX = projectile.x - projectile.velocityX;
+        float fromY = projectile.y - projectile.velocityY;
+        if (projectile.hostile) {
+            for (Hero hero : heroes) {
+                if (hero.isStruckAt(x, y)) {
+                    hero.takeDamage(projectile.damage, fromX, fromY);
+                    return true;
+                }
+            }
+        } else {
+            for (int i = 0; i < getEnemyCount(); i++) {
+                if (!visibleEnemy(i).isStruckAt(x, y)) continue;
+                if (replicaState == null && damageEnemy(enemies.get(i), projectile.damage, fromX, fromY)) {
+                    enemies.remove(i);
+                }
+                return true;
+            }
         }
-        return null;
+        return false;
     }
 
     private void drawFrame(SpriteBatch batch, EffectType type, float time, float x, float y, float rotation) {
@@ -510,21 +578,31 @@ public class GameWorld {
         }
         drawRowFlying(batch, row, true);
         // Robots are drawn with their row, before heroes. a hero in the same row stands in front.
-        for (EnemyAI ai : enemies) {
-            if (ai.getEnemy().getRow() == row) ai.getEnemy().draw(batch);
+        for (int i = 0; i < getEnemyCount(); i++) {
+            Enemy enemy = visibleEnemy(i);
+            if (enemy.getRow() == row) enemy.draw(batch);
         }
     }
 
     /** Draws the rest of the projectiles and effects in one row of the map. Call after drawing that row's heroes. */
     public void drawRowAir(SpriteBatch batch, int row) {
         drawRowFlying(batch, row, false);
-        for (EnemyAI ai : enemies) {
-            if (ai.getEnemy().getRow() == row) ai.getEnemy().drawBars(batch, pixelTexture);
+        for (int i = 0; i < getEnemyCount(); i++) {
+            Enemy enemy = visibleEnemy(i);
+            if (enemy.getRow() == row) enemy.drawBars(batch, pixelTexture);
         }
     }
 
     /** Draws the projectiles and effects of one row that go behind that row's heroes, or the ones that go in front. */
     private void drawRowFlying(SpriteBatch batch, int row, boolean behindHeroes) {
+        if (replicaState != null) {
+            for (EnemyWorldState.Shot shot : replicaState.shots) {
+                if (TileMap.rowAt(shot.y) == row && shot.behindHeroes == behindHeroes) {
+                    drawTrail(batch, shot.sprite, shot.time, shot.x, shot.y + shot.height,
+                            shot.rotation, shot.flown + SHOT_HEAD_ROOM);
+                }
+            }
+        }
         for (Projectile projectile : projectiles) {
             if (TileMap.rowAt(projectile.y) != row) continue;
             // A shot heading up the screen is going away from the camera, past whoever fired it.

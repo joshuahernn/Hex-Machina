@@ -98,6 +98,7 @@ public class Enemy {
     private static final int[] COLUMN_BY_ANGLE = {6, 5, 4, 3, 2, 1, 0, 7};
 
     public final EnemyType type;
+    private final int spawnId;
     private final Art art;
     private final TileMap tileMap;
     private float x;
@@ -116,6 +117,7 @@ public class Enemy {
 
     public Enemy(EnemyType type, Art art, TileMap tileMap, GridPoint2 spawnTile) {
         this.type = type;
+        spawnId = spawnTile.y * tileMap.getCols() + spawnTile.x;
         this.art = art;
         this.tileMap = tileMap;
         x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
@@ -123,6 +125,38 @@ public class Enemy {
         health = type.maxHealth;
         shield = type.maxShield;
         sinceHit = SHIELD_REFILL_DELAY;
+    }
+
+    public EnemyWorldState.Robot snapshot(boolean zoneShown, boolean noticing) {
+        EnemyWorldState.Robot state = new EnemyWorldState.Robot();
+        state.id = spawnId;
+        state.type = type;
+        state.x = x;
+        state.y = y;
+        state.lookAngle = lookAngle;
+        state.health = health;
+        state.shield = shield;
+        state.hurtTime = hurtTimer;
+        state.awareness = awareness;
+        state.moving = moving;
+        state.walkTime = walkTime;
+        state.attackFrame = attackFrame;
+        state.zoneShown = zoneShown;
+        state.noticing = noticing;
+        return state;
+    }
+
+    public void applySnapshot(EnemyWorldState.Robot state) {
+        x = state.x;
+        y = state.y;
+        lookAngle = state.lookAngle;
+        health = state.health;
+        shield = state.shield;
+        hurtTimer = state.hurtTime;
+        awareness = state.awareness;
+        moving = state.moving;
+        walkTime = state.walkTime;
+        attackFrame = state.attackFrame;
     }
 
     /** Call once a frame, before the robot's AI: runs its timers and refills its shield. */

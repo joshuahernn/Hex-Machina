@@ -301,6 +301,7 @@ public class Hero {
     private float punchRaise; // And how far it was lifted.
     private boolean blocking;
     private Consumer<PlayerState> attackListener;
+    private Consumer<HeroHit> hitListener;
 
     public Hero(HeroClass heroClass, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
         this(heroClass, tileMap, world, spawnTile, Input.Keys.W, Input.Keys.S, Input.Keys.A, Input.Keys.D);
@@ -743,17 +744,29 @@ public class Hero {
      * Returns true if the hero was hurt, false if the shield stopped it.
      */
     public boolean takeDamage(float amount, float fromX, float fromY) {
-        float toAttacker = MathUtils.atan2(fromY - y, fromX - x) * MathUtils.radiansToDegrees;
-        boolean blocked = blocking && Math.abs(((toAttacker - aimAngle) % 360f + 540f) % 360f - 180f) <= BLOCK_ARC / 2f;
+        HeroHit hit = new HeroHit();
+        hit.damage = amount;
+        hit.direction = MathUtils.atan2(fromY - y, fromX - x) * MathUtils.radiansToDegrees;
+        hit.blocked = blocking && Math.abs(((hit.direction - aimAngle) % 360f + 540f) % 360f - 180f) <= BLOCK_ARC / 2f;
+        applyHit(hit);
+        if (hitListener != null) hitListener.accept(hit);
+        return !hit.blocked;
+    }
+
+    public void setHitListener(Consumer<HeroHit> listener) {
+        hitListener = listener;
+    }
+
+    public void applyHit(HeroHit hit) {
         // A shove that eases off like this covers its starting speed times KNOCKBACK_EASE in all.
-        float shove = MathUtils.clamp(amount * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MIN, KNOCKBACK_MAX) * (blocked ? BLOCKED_KNOCKBACK : 1f);
-        knockbackX = -MathUtils.cosDeg(toAttacker) * shove / KNOCKBACK_EASE;
-        knockbackY = -MathUtils.sinDeg(toAttacker) * shove / KNOCKBACK_EASE;
-        if (blocked) {
-            world.playEffect(EffectType.SPARK_STEEL, x, y + AIM_HEIGHT, toAttacker + 180f);
-            return false;
+        float shove = MathUtils.clamp(hit.damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MIN, KNOCKBACK_MAX) * (hit.blocked ? BLOCKED_KNOCKBACK : 1f);
+        knockbackX = -MathUtils.cosDeg(hit.direction) * shove / KNOCKBACK_EASE;
+        knockbackY = -MathUtils.sinDeg(hit.direction) * shove / KNOCKBACK_EASE;
+        if (hit.blocked) {
+            world.playEffect(EffectType.SPARK_STEEL, x, y + AIM_HEIGHT, hit.direction + 180f);
+            return;
         }
-        health -= amount;
+        health -= hit.damage;
         world.playEffect(EffectType.PUNCH_LIGHT, x, y + AIM_HEIGHT, 0f);
         if (health <= 0f) {
             health = MAX_HEALTH;
@@ -761,7 +774,6 @@ public class Hero {
             y = spawnY;
             knockbackX = knockbackY = 0f;
         }
-        return true;
     }
 
     /** The map row the hero's feet are in, used to draw the hero in front of or behind walls. */
@@ -854,6 +866,7 @@ public class Hero {
         state.charging = charging;
         state.chargeTime = chargeTime;
         state.blocking = blocking;
+        state.health = health;
         return state;
     }
 
@@ -878,6 +891,7 @@ public class Hero {
         charging = state.charging;
         chargeTime = state.chargeTime;
         blocking = state.blocking;
+        health = state.health;
     }
 
     public void draw(SpriteBatch batch) {

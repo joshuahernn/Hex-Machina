@@ -67,6 +67,7 @@ public class GameScreen extends ScreenAdapter {
         }
 
         ScreenUtils.clear(0.24f, 0.26f, 0.28f, 1);
+        updateRemoteHero(delta);
         world.update(delta);
         player.update(delta, mapCamera.camera);
         mapCamera.follow(player.getX(), player.getY(), tileMap);
@@ -83,36 +84,43 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        boolean hasRemote = networking.sampleRemoteState(remote);
-        if (hasRemote) {
-            if (remoteHero == null || remoteHero.getHeroClass() != remote.heroClass) {
-                if (remoteHero != null) {
-                    remoteHero.dispose();
-                }
-                remoteHero = new Hero(remote.heroClass, tileMap, world, tileMap.getPlayerSpawns().get(0));
-            }
-            remoteHero.updateRemoteAttacks(delta);
-            PlayerState attack = networking.pollRemoteAttack();
-            while (attack != null) {
-                remoteHero.playRemoteAttack(attack);
-                attack = networking.pollRemoteAttack();
-            }
-            remoteHero.applyNetworkState(remote);
-        } else if (remoteHero != null) {
-            remoteHero.dispose();
-            remoteHero = null;
-        }
-
         batch.begin();
         tileMap.draw(batch, mapCamera.camera, row -> {
             world.drawRowFloor(batch, row);
-            if (hasRemote && remoteHero.getRow() == row) {
+            if (remoteHero != null && remoteHero.getRow() == row) {
                 remoteHero.draw(batch);
             }
             if (player.getRow() == row) player.draw(batch);
             world.drawRowAir(batch, row);
         });
         batch.end();
+    }
+
+    private void updateRemoteHero(float delta) {
+        if (!networking.sampleRemoteState(remote)) {
+            removeRemoteHero();
+            return;
+        }
+        if (remoteHero == null || remoteHero.getHeroClass() != remote.heroClass) {
+            removeRemoteHero();
+            remoteHero = new Hero(remote.heroClass, tileMap, world, tileMap.getPlayerSpawns().get(0));
+            world.addHero(remoteHero);
+        }
+        remoteHero.updateRemoteAttacks(delta);
+        PlayerState attack = networking.pollRemoteAttack();
+        while (attack != null) {
+            remoteHero.playRemoteAttack(attack);
+            attack = networking.pollRemoteAttack();
+        }
+        remoteHero.applyNetworkState(remote);
+    }
+
+    private void removeRemoteHero() {
+        if (remoteHero != null) {
+            world.removeHero(remoteHero);
+            remoteHero.dispose();
+            remoteHero = null;
+        }
     }
 
     @Override
@@ -126,9 +134,7 @@ public class GameScreen extends ScreenAdapter {
         Gdx.graphics.setTitle("Hex Machina");
         Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow);
         crosshair.dispose();
-        if (remoteHero != null) {
-            remoteHero.dispose();
-        }
+        removeRemoteHero();
         player.dispose();
         world.dispose();
         tileMap.dispose();

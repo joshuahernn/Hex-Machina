@@ -232,6 +232,10 @@ public class GameWorld {
         heroes.add(hero);
     }
 
+    public void removeHero(Hero hero) {
+        heroes.remove(hero);
+    }
+
     /** How many robots are still standing. */
     public int getEnemyCount() {
         return enemies.size();

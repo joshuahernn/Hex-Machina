@@ -37,6 +37,20 @@ public class Hero {
     private static final int FRAME_WIDTH = 32;
     private static final int FRAME_HEIGHT = 48;
     private static final float FEET_OFFSET = 4f; // Empty rows under the feet in the sprite (the shadow).
+    // health
+    public static final float MAX_HEALTH = 100f;
+    private static final float BODY_HALF_WIDTH = 8f; // A robot's shot hits the figure as it is drawn: this far either side of its middle,
+    private static final float BODY_HEIGHT = 40f; // and from its feet up to this high.
+    private static final float BLOCK_ARC = 140f; // A raised shield stops attacks from within this wide a cone ahead.
+    // Knockback: a hit knocks the hero a bit, half as far as it would a
+    // robot, with no stun. A blocked hit still shoves the player a little.
+    private static final float KNOCKBACK_PER_DAMAGE = 0.25f; // Map pixels the hero is shoved for each point of damage,
+    private static final float KNOCKBACK_MIN = 2f; // but never less than this
+    private static final float KNOCKBACK_MAX = 7f; // or more than this.
+    private static final float BLOCKED_KNOCKBACK = 0.5f; // A hit the shield stops shoves this much as far.
+    private static final float KNOCKBACK_EASE = 0.07f; // Seconds for the shove to lose about two thirds of its speed.
+    private static final int HEALTH_BAR_WIDTH = 20;
+    private static final Color HEALTH_COLOR = new Color(0x5ac54fff);
     // The part of the hero that walls stop: a box around the feet.
     private static final float HITBOX_WIDTH = 14f;
     private static final float HITBOX_HEIGHT = 10f;
@@ -249,6 +263,11 @@ public class Hero {
     // (x, y) is the middle of the hero's feet, in map pixels.
     private float x;
     private float y;
+    private float spawnX;
+    private float spawnY;
+    private float health = MAX_HEALTH;
+    private float knockbackX; // the speed the hero is still being shoved at, in map pixels per second
+    private float knockbackY;
     private String facing = "s";
     private float aimAngle = -90f; // Degrees toward the mouse: 0 = east, counterclockwise.
     private boolean moving;
@@ -282,6 +301,7 @@ public class Hero {
     private float punchRaise; // And how far it was lifted.
     private boolean blocking;
     private Consumer<PlayerState> attackListener;
+    private Consumer<HeroHit> hitListener;
 
     public Hero(HeroClass heroClass, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
         this(heroClass, tileMap, world, spawnTile, Input.Keys.W, Input.Keys.S, Input.Keys.A, Input.Keys.D);
@@ -321,6 +341,8 @@ public class Hero {
         }
         x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
         y = spawnTile.y * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f - HITBOX_HEIGHT / 2f;
+        spawnX = x;
+        spawnY = y;
 
         equip(heroClass.startingWeapon);
         setOffHand(heroClass.startingOffHand);
@@ -631,6 +653,15 @@ public class Hero {
     }
 
     public void update(float deltaSeconds, OrthographicCamera camera) {
+        // Being shoved by a hit: on top of the hero's own movement, and stopped by walls.
+        if (knockbackX != 0f || knockbackY != 0f) {
+            if (!blockedAt(x + knockbackX * deltaSeconds, y)) x += knockbackX * deltaSeconds;
+            if (!blockedAt(x, y + knockbackY * deltaSeconds)) y += knockbackY * deltaSeconds;
+            float kept = (float) Math.exp(-deltaSeconds / KNOCKBACK_EASE);
+            knockbackX *= kept;
+            knockbackY *= kept;
+            if (Math.abs(knockbackX) < 1f && Math.abs(knockbackY) < 1f) knockbackX = knockbackY = 0f;
+        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) dropWeapon();
         if (Gdx.input.isKeyJustPressed(Input.Keys.E)) pickUpWeapon();
 
@@ -695,6 +726,54 @@ public class Hero {
 
     public float getY() {
         return y;
+    }
+
+    /** Whether a shot drawn at (shotX, shotY) on screen is on the hero. */
+    public boolean isStruckAt(float shotX, float shotY) {
+        return Math.abs(shotX - x) <= BODY_HALF_WIDTH && shotY >= y && shotY <= y + BODY_HEIGHT;
+    }
+
+    public float getHealth() {
+        return health;
+    }
+
+    /**
+     * Takes the amount of damage from an attack that came from (fromX, fromY).
+     * A raised shield stops it if it comes from in front.
+     * For now, at no health the hero is put back at their spawn with full health.
+     * Returns true if the hero was hurt, false if the shield stopped it.
+     */
+    public boolean takeDamage(float amount, float fromX, float fromY) {
+        HeroHit hit = new HeroHit();
+        hit.damage = amount;
+        hit.direction = MathUtils.atan2(fromY - y, fromX - x) * MathUtils.radiansToDegrees;
+        hit.blocked = blocking && Math.abs(((hit.direction - aimAngle) % 360f + 540f) % 360f - 180f) <= BLOCK_ARC / 2f;
+        applyHit(hit);
+        if (hitListener != null) hitListener.accept(hit);
+        return !hit.blocked;
+    }
+
+    public void setHitListener(Consumer<HeroHit> listener) {
+        hitListener = listener;
+    }
+
+    public void applyHit(HeroHit hit) {
+        // A shove that eases off like this covers its starting speed times KNOCKBACK_EASE in all.
+        float shove = MathUtils.clamp(hit.damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MIN, KNOCKBACK_MAX) * (hit.blocked ? BLOCKED_KNOCKBACK : 1f);
+        knockbackX = -MathUtils.cosDeg(hit.direction) * shove / KNOCKBACK_EASE;
+        knockbackY = -MathUtils.sinDeg(hit.direction) * shove / KNOCKBACK_EASE;
+        if (hit.blocked) {
+            world.playEffect(EffectType.SPARK_STEEL, x, y + AIM_HEIGHT, hit.direction + 180f);
+            return;
+        }
+        health -= hit.damage;
+        world.playEffect(EffectType.PUNCH_LIGHT, x, y + AIM_HEIGHT, 0f);
+        if (health <= 0f) {
+            health = MAX_HEALTH;
+            x = spawnX;
+            y = spawnY;
+            knockbackX = knockbackY = 0f;
+        }
     }
 
     /** The map row the hero's feet are in, used to draw the hero in front of or behind walls. */
@@ -787,6 +866,7 @@ public class Hero {
         state.charging = charging;
         state.chargeTime = chargeTime;
         state.blocking = blocking;
+        state.health = health;
         return state;
     }
 
@@ -811,6 +891,7 @@ public class Hero {
         charging = state.charging;
         chargeTime = state.chargeTime;
         blocking = state.blocking;
+        health = state.health;
     }
 
     public void draw(SpriteBatch batch) {
@@ -1039,6 +1120,10 @@ public class Hero {
             if (chargeShown && weapon != null && weaponBehind == behind) drawCharge(batch, column, weaponX, weaponY, tilt);
         }
 
+        // A hero who has been hurt shows a health bar over their head.
+        if (health < MAX_HEALTH) {
+            StatusBar.draw(batch, pixelTexture, x, drawY + FRAME_HEIGHT + 1f, HEALTH_BAR_WIDTH, health / MAX_HEALTH, HEALTH_COLOR);
+        }
     }
 
     /**
@@ -1050,9 +1135,9 @@ public class Hero {
         float sinceFull = chargeTime - HEAVY_CHARGE_TIME;
         boolean ringShown = sinceFull >= 0f && sinceFull < weapon.readyEffect.duration();
         if (weapon.type == WeaponType.RANGED) {
-            // a bow: on the arrow, out in front
-            float arrowX = x + MathUtils.cosDeg(aimAngle) * MUZZLE_DISTANCE;
-            float arrowY = y + AIM_HEIGHT + MathUtils.sinDeg(aimAngle) * MUZZLE_DISTANCE;
+            // on the middle of the bow, where the hand holds it, wherever the bow is drawn in this facing
+            float arrowX = weaponX + weaponGripMarker.getTipX(column);
+            float arrowY = weaponY + weaponGripMarker.getTipY(column) - STRING_HAND_DROP;
             world.drawEffect(batch, weapon.chargeEffect, chargeTime, arrowX, arrowY, 0f);
             if (ringShown) world.drawEffect(batch, weapon.readyEffect, sinceFull, arrowX, arrowY, 0f);
         } else if (weapon.type == WeaponType.MAGIC) {

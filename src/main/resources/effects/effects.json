@@ -139,6 +139,16 @@
     "pivotX": 184,
     "pivotY": 18
   },
+  "orb_enemy": {
+    "frameWidth": 144,
+    "frameHeight": 60,
+    "columns": 3,
+    "frames": 16,
+    "fps": 20,
+    "loop": true,
+    "pivotX": 108,
+    "pivotY": 30
+  },
   "charge": {
     "frameWidth": 120,
     "frameHeight": 86,
@@ -248,6 +258,26 @@
     "loop": true,
     "pivotX": 37,
     "pivotY": 12
+  },
+  "grenade": {
+    "frameWidth": 11,
+    "frameHeight": 9,
+    "columns": 4,
+    "frames": 4,
+    "fps": 12,
+    "loop": true,
+    "pivotX": 5,
+    "pivotY": 4
+  },
+  "blast": {
+    "frameWidth": 41,
+    "frameHeight": 41,
+    "columns": 9,
+    "frames": 9,
+    "fps": 18,
+    "loop": false,
+    "pivotX": 20,
+    "pivotY": 20
   },
   "punch_light": {
     "frameWidth": 17,

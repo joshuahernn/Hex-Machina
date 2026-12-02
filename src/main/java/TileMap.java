@@ -41,6 +41,12 @@ public class TileMap {
     private static final int CRACKED_FLOOR_ONE_IN = 8;
     private static final float TORCH_GLOW_Y = 11f; // flame height above the bottom of the torch's tile
     private static final float EDGE_EPSILON = 0.001f;
+    // A prop blocks only the part of its tile its drawing stands on: the empty strips at its
+    // sides and in front of it can be walked through. It blocks all the way to the back of
+    // its tile, because a character there would be drawn on top of it.
+    private static final float PROP_SIDE_GAP = 6f;
+    private static final float CHEST_SIDE_GAP = 5f; // a chest is a little wider than a barrel or crate
+    private static final float PROP_FRONT_GAP = 2f;
 
     /** Draws whatever stands in one row of the map (players, enemies). */
     public interface RowDrawer {
@@ -240,7 +246,7 @@ public class TileMap {
         return tile == WALL || tile == TORCH_WALL || tile == EXIT;
     }
 
-    /** Walls and props (barrels, crates, chests) block movement. */
+    /** Whether the tile is a wall or holds a prop (a barrel, crate or chest). Routes go round these tiles. */
     public boolean isSolid(int col, int row) {
         if (isWall(col, row)) return true;
         char tile = tiles[row][col];
@@ -248,20 +254,39 @@ public class TileMap {
     }
 
     /**
-     * Whether a width x height box centered on (centerX, centerY) touches any solid tile.
-     * Sitting exactly flush against a tile does not count as touching it.
+     * Whether a width x height box centered on (centerX, centerY) touches a wall or a prop.
+     * A wall fills its tile; a prop fills only the part of its tile it stands on.
+     * Sitting exactly flush against either does not count as touching it.
      */
     public boolean overlapsSolid(float centerX, float centerY, float width, float height) {
-        int colMin = (int) Math.floor((centerX - width / 2f) / TILE_SIZE);
-        int colMax = (int) Math.floor((centerX + width / 2f - EDGE_EPSILON) / TILE_SIZE);
-        int rowMin = (int) Math.floor((centerY - height / 2f) / TILE_SIZE);
-        int rowMax = (int) Math.floor((centerY + height / 2f - EDGE_EPSILON) / TILE_SIZE);
+        float left = centerX - width / 2f;
+        float right = centerX + width / 2f - EDGE_EPSILON;
+        float bottom = centerY - height / 2f;
+        float top = centerY + height / 2f - EDGE_EPSILON;
+        int colMin = (int) Math.floor(left / TILE_SIZE);
+        int colMax = (int) Math.floor(right / TILE_SIZE);
+        int rowMin = (int) Math.floor(bottom / TILE_SIZE);
+        int rowMax = (int) Math.floor(top / TILE_SIZE);
         for (int row = rowMin; row <= rowMax; row++) {
             for (int col = colMin; col <= colMax; col++) {
-                if (isSolid(col, row)) return true;
+                if (isWall(col, row)) return true;
+                if (!isSolid(col, row)) continue;
+                float sideGap = tiles[row][col] == CHEST ? CHEST_SIDE_GAP : PROP_SIDE_GAP;
+                if (right >= col * TILE_SIZE + sideGap && left < (col + 1) * TILE_SIZE - sideGap
+                        && top >= row * TILE_SIZE + PROP_FRONT_GAP) return true;
             }
         }
         return false;
+    }
+
+    /** Whether the point (x, y) is inside a wall or a prop. */
+    public boolean isSolidAt(float x, float y) {
+        int col = (int) Math.floor(x / TILE_SIZE);
+        int row = rowAt(y);
+        if (isWall(col, row)) return true;
+        if (!isSolid(col, row)) return false;
+        float sideGap = tiles[row][col] == CHEST ? CHEST_SIDE_GAP : PROP_SIDE_GAP;
+        return x >= col * TILE_SIZE + sideGap && x < (col + 1) * TILE_SIZE - sideGap && y >= row * TILE_SIZE + PROP_FRONT_GAP;
     }
 
     /**

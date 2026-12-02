@@ -69,6 +69,7 @@ final class RemotePlayerBuffer {
         result.charging = from.charging;
         result.chargeTime = from.chargeTime;
         result.blocking = from.blocking;
+        result.health = from.health;
 
         if (history.size == 1) {
             return true;

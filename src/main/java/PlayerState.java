@@ -12,6 +12,7 @@ public class PlayerState {
     public boolean charging;
     public float chargeTime;
     public boolean blocking;
+    public float health = Hero.MAX_HEALTH;
     public AttackEvent attack;
 }
 

@@ -5,6 +5,7 @@ import com.badlogic.gdx.net.ServerSocketHints;
 import com.badlogic.gdx.net.Socket;
 import com.badlogic.gdx.net.SocketHints;
 import com.badlogic.gdx.utils.Json;
+import com.badlogic.gdx.utils.JsonWriter;
 
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -17,14 +18,23 @@ import java.util.concurrent.ArrayBlockingQueue;
 public class Networking {
 
     public static final int UPDATES_PER_SECOND = 20;
+    public static final int HOST_PLAYER_ID = 1;
+    public static final int CLIENT_PLAYER_ID = 2;
     private static final String HOST = "127.0.0.1";
     private static final int PORT = 54555;
     private static final int MAX_PENDING_MESSAGES = 128;
+    // Player positions and attacks are plain JSON. An enemy message carries a complete host snapshot.
+    private static final String ENEMY_MESSAGE = "enemies ";
+    private static final String HERO_HIT_MESSAGE = "heroHit ";
 
     private Socket socket;
     private ServerSocket server;
     private ArrayBlockingQueue<String> outgoing;
     private String pendingPosition;
+    private String pendingEnemyMessage;
+    private EnemyWorldState receivedEnemyState;
+    private final ArrayBlockingQueue<HeroHit> heroHits = new ArrayBlockingQueue<>(MAX_PENDING_MESSAGES);
+    private final Json hostWriter = new Json(JsonWriter.OutputType.json);
     private Thread writerThread;
     private int localPlayerId;
     private final RemotePlayerBuffer remoteHistory = new RemotePlayerBuffer();
@@ -47,7 +57,7 @@ public class Networking {
                 hints
             );
 
-            startMessaging(connection, 2, "Client: connected to host");
+            startMessaging(connection, CLIENT_PLAYER_ID, "Client: connected to host");
         };
 
         start("Connecting to host...", action);
@@ -80,7 +90,7 @@ public class Networking {
             SocketHints socketHints = new SocketHints();
             Socket connection = listeningServer.accept(socketHints);
 
-            startMessaging(connection, 1, "Host: player connected");
+            startMessaging(connection, HOST_PLAYER_ID, "Host: player connected");
         };
 
         start("Starting host...", action);
@@ -120,12 +130,28 @@ public class Networking {
 
             BufferedReader reader = new BufferedReader(input);
             Json json = new Json();
+            json.setTypeName(null); // The message type determines the concrete DTO.
 
             while (true) {
                 String message = reader.readLine();
 
                 if (message == null) {
                     break;
+                }
+
+                if (message.startsWith(ENEMY_MESSAGE)) {
+                    if (playerId == CLIENT_PLAYER_ID) {
+                        EnemyWorldState state = json.fromJson(EnemyWorldState.class, message.substring(ENEMY_MESSAGE.length()));
+                        receiveEnemyState(connection, state);
+                    }
+                    continue;
+                }
+                if (message.startsWith(HERO_HIT_MESSAGE)) {
+                    if (playerId == CLIENT_PLAYER_ID) {
+                        HeroHit hit = json.fromJson(HeroHit.class, message.substring(HERO_HIT_MESSAGE.length()));
+                        receiveHeroHit(connection, hit);
+                    }
+                    continue;
                 }
 
                 PlayerState received = json.fromJson(PlayerState.class, message);
@@ -139,6 +165,10 @@ public class Networking {
                 }
 
                 if (!Float.isFinite(received.y)) {
+                    continue;
+                }
+
+                if (!Float.isFinite(received.health) || received.health < 0f || received.health > Hero.MAX_HEALTH) {
                     continue;
                 }
 
@@ -171,8 +201,6 @@ public class Networking {
                     long receivedAtNanos = System.nanoTime();
                     remoteHistory.add(received, receivedAtNanos);
                 }
-
-                System.out.println("Other player: " + message);
             }
 
         } catch (IOException | RuntimeException error) {
@@ -208,25 +236,66 @@ public class Networking {
         queueMessage(message, true);
     }
 
+    public synchronized void sendEnemyState(EnemyWorldState state) {
+        if (localPlayerId != HOST_PLAYER_ID) return;
+        if (pendingEnemyMessage != null) outgoing.remove(pendingEnemyMessage);
+        String message = ENEMY_MESSAGE + hostWriter.toJson(state);
+        pendingEnemyMessage = outgoing.offer(message) ? message : null;
+    }
+
+    private synchronized void receiveEnemyState(Socket connection, EnemyWorldState state) {
+        if (socket == connection && state != null && state.isValid()) receivedEnemyState = state;
+    }
+
+    public synchronized EnemyWorldState pollEnemyState() {
+        EnemyWorldState state = receivedEnemyState;
+        receivedEnemyState = null;
+        return state;
+    }
+
+    public synchronized void sendHeroHit(HeroHit hit) {
+        if (localPlayerId == HOST_PLAYER_ID) queueReliableMessage(HERO_HIT_MESSAGE + hostWriter.toJson(hit));
+    }
+
+    private synchronized void receiveHeroHit(Socket connection, HeroHit hit) {
+        if (socket != connection || hit == null || !hit.isValid()) return;
+        if (!heroHits.offer(hit)) disconnected(connection);
+    }
+
+    public synchronized HeroHit pollHeroHit() {
+        return heroHits.poll();
+    }
+
     private synchronized void queueMessage(String message, boolean attack) {
 
         if (outgoing == null) {
             return;
         }
 
-        // Every message includes a position. Only a movement-only message may be replaced.
+        // Every player message includes a position. An attack can supersede the pending position.
         if (pendingPosition != null) {
             outgoing.remove(pendingPosition);
             pendingPosition = null;
         }
-        if (outgoing.offer(message)) {
-            if (!attack) {
-                pendingPosition = message;
-            }
-        } else if (attack) {
-            // A stalled connection cannot deliver another attack. End this session before the games diverge.
-            disconnected(socket);
+        if (attack) {
+            queueReliableMessage(message);
+        } else if (outgoing.offer(message)) {
+            pendingPosition = message;
         }
+    }
+
+    private void queueReliableMessage(String message) {
+        if (outgoing.offer(message)) return;
+        // Positions and enemy snapshots can be replaced at the next tick. Hits and attacks cannot.
+        if (pendingEnemyMessage != null) {
+            outgoing.remove(pendingEnemyMessage);
+            pendingEnemyMessage = null;
+        }
+        if (pendingPosition != null) {
+            outgoing.remove(pendingPosition);
+            pendingPosition = null;
+        }
+        if (!outgoing.offer(message)) disconnected(socket);
     }
 
     private void writeMessages(Socket connection, ArrayBlockingQueue<String> messages) {
@@ -337,6 +406,9 @@ public class Networking {
 
         outgoing = null;
         pendingPosition = null;
+        pendingEnemyMessage = null;
+        receivedEnemyState = null;
+        heroHits.clear();
         remoteHistory.clear();
         localPlayerId = 0;
 

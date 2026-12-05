@@ -52,7 +52,7 @@ public class Hero {
     private static final int HEALTH_BAR_WIDTH = 20;
     private static final Color HEALTH_COLOR = new Color(0x5ac54fff);
     // The part of the hero that walls stop: a box around the feet.
-    private static final float HITBOX_WIDTH = 14f;
+    private static final float HITBOX_WIDTH = 22f; // Wide enough that a weapon held at the hero's side stays clear of a wall beside them.
     private static final float HITBOX_HEIGHT = 10f;
     private static final float AIM_HEIGHT = 24f; // Height of the point the hero aims from, above the feet.
     private static final float FAVORED_DAMAGE_BONUS = 1.25f; // Damage multiplier with the class's favored weapon type.
@@ -340,7 +340,7 @@ public class Hero {
             walkFrames.put(STRIP_ORDER[i], cycle);
         }
         x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
-        y = spawnTile.y * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f - HITBOX_HEIGHT / 2f;
+        y = tileMap.standingY(spawnTile.x, spawnTile.y, HITBOX_HEIGHT);
         spawnX = x;
         spawnY = y;
 

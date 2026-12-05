@@ -46,6 +46,8 @@ public class EnemyAI {
     public static final int PATROL_AREA_STEPS = 6; // The patrol area is every floor tile within this many steps of the spawn.
     public static final int PATROL_MIN_DISTANCE = 3;
     public static final float STUCK_TIME = 2f; // A robot making no headway for this long gives up on where it was going.
+    public static final float NODE_REACH = 10f; // A tile on a robot's path counts as reached from this far off its middle.
+    public static final float HEADWAY = 1f; // Getting this much nearer the next tile counts as headway.
     public static final float VISION_RANGE = 7 * TileMap.TILE_SIZE;
     public static final float VISION_ANGLE = 100f;
     public static final float NEAR_RANGE = 2 * TileMap.TILE_SIZE;
@@ -86,6 +88,9 @@ public class EnemyAI {
     private ArrayList<GridPoint2> path = new ArrayList<>();
     private float pauseTimer;
     private float stuckTimer;
+    private ArrayList<GridPoint2> trackedPath; // the path, and the tile on it, that stuckTimer is timing
+    private GridPoint2 trackedNode;
+    private float nearestYet; // the nearest the robot has been to that tile so far
     private float awareness;
     private float lastSeenX;
     private float lastSeenY;
@@ -318,6 +323,7 @@ public class EnemyAI {
         }
         for (Hero hero : heroes) {
             if (distanceTo(hero) > type.attackRange + MELEE_SLACK) continue;
+            if (!hasClearLine(hero)) continue; // a spear does not reach through a wall
             float toHero = MathUtils.atan2(hero.getY() - enemy.getY(), hero.getX() - enemy.getX()) * MathUtils.radiansToDegrees;
             if (Math.abs(angleBetween(toHero, aimAngle)) > MELEE_ARC / 2f) continue;
             hero.takeDamage(type.damage, enemy.getX(), enemy.getY());
@@ -395,21 +401,38 @@ public class EnemyAI {
     }
 
     /**
-     * Walks along path, a list of tiles, dropping each one as the robot reaches its middle.
-     * Returns true when the path is finished, or when the robot has made no headway for
+     * Walks along path, a list of tiles, dropping each one as the robot gets to it. Returns
+     * true when the path is finished, or when the robot has got no nearer the next tile for
      * STUCK_TIME and gives up on it.
+     *
+     * A tile counts as reached from NODE_REACH away, not only at its very middle. Robots keep
+     * each other apart, so several heading for the same tile can never all stand on its middle.
      */
     private boolean followPath(float speed, float deltaSeconds) {
         if (path.isEmpty()) return true;
         GridPoint2 next = path.get(0);
-        float beforeX = enemy.getX();
-        float beforeY = enemy.getY();
-        if (enemy.moveToward(tileCenterX(next.x), tileFeetY(next.y), speed, deltaSeconds)) {
+        float nodeX = tileCenterX(next.x);
+        float nodeY = tileFeetY(next.y);
+        if (path != trackedPath || !next.equals(trackedNode)) {
+            // a new tile to head for: start watching for headway afresh
+            trackedPath = path;
+            trackedNode = next;
+            nearestYet = Float.MAX_VALUE;
+            stuckTimer = 0f;
+        }
+        boolean arrived = enemy.moveToward(nodeX, nodeY, speed, deltaSeconds);
+        float distance = (float) Math.hypot(nodeX - enemy.getX(), nodeY - enemy.getY());
+        if (arrived || distance <= NODE_REACH) {
             path.remove(0);
             stuckTimer = 0f;
             return path.isEmpty();
         }
-        stuckTimer = enemy.getX() == beforeX && enemy.getY() == beforeY ? stuckTimer + deltaSeconds : 0f;
+        if (distance < nearestYet - HEADWAY) {
+            nearestYet = distance;
+            stuckTimer = 0f;
+        } else {
+            stuckTimer += deltaSeconds;
+        }
         if (stuckTimer > STUCK_TIME) {
             path.clear();
             stuckTimer = 0f;

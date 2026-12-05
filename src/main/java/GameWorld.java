@@ -147,6 +147,20 @@ public class GameWorld {
     private static final float LATE_LANCERS = 6f; // at the top: 30% lancers, 35% gunners, 35% casters
     private static final float LATE_GUNNERS = 7f;
     private static final float TRAIL_SETBACK = 5f; // A trail's bright head sits this far behind the projectile's tip.
+    // The round window a wall in front of something is drawn see-through with: how far out it is clearest.
+    // a hero or robot: an oval the shape of a standing body, with its middle at the middle of the body
+    private static final float BODY_WINDOW_WIDTH = 32f; // how far it reaches to either side,
+    private static final float BODY_WINDOW_TALL = 50f; // and above and below.
+    private static final float BODY_WINDOW_HEIGHT = 20f; // Its middle is this high above their feet.
+    private static final float SHOT_WINDOW = 4f; // a shot in flight: a small window,
+    private static final float SHOT_WINDOW_LENGTH = 56f; // The window runs back along the shot this far at most,
+    private static final float SHOT_WINDOW_STEP = 12f; // as a row of round windows this far apart.
+    private static final float SHOT_WINDOW_SOLID = 0.55f; // and the wall stays this solid in it, so the shot shows dimly, under the stone
+    private static final float DROP_WINDOW = 15f; // a weapon lying on the floor
+    private static final float EFFECT_WINDOW_SHARE = 0.3f; // an effect playing: this much of its frame's longer side,
+    private static final float EFFECT_WINDOW_MIN = 8f; // but no less than this
+    private static final float EFFECT_WINDOW_MAX = 30f; // or more than this
+    private static final float EFFECT_MAKER_RANGE = 48f; // An effect this close to a hero counts as that hero's.
 
     private final TileMap tileMap;
     private final EnumMap<EffectType, Texture> effectTextures = new EnumMap<>(EffectType.class);
@@ -163,6 +177,7 @@ public class GameWorld {
     private final ArrayList<Hero> heroes = new ArrayList<>();
     private final Texture pixelTexture; // one white pixel, stretched and tinted to draw the bars
     private final DetectionZone detectionZone;
+    private final BossRoster bosses;
     private final int partySize;
 
     /** A world for a hero playing alone. */
@@ -185,6 +200,7 @@ public class GameWorld {
         whitePixel.dispose();
         for (EnemyType type : EnemyType.values()) enemyArt.put(type, new Enemy.Art(type));
         spawnEnemies();
+        bosses = new BossRoster(tileMap, this);
         for (EffectType type : EffectType.values()) {
             Texture texture = new Texture(Gdx.files.internal(type.file));
             TextureRegion[] frames = new TextureRegion[type.frames];
@@ -230,13 +246,37 @@ public class GameWorld {
         }
     }
 
-    /** Tells the world about a hero on this computer: robots can then look for, chase and hurt the heroes. */
+    public int spawnEnemy(EnemyType type, GridPoint2 tile) {
+        if (tileMap.isSolid(tile.x, tile.y)) return -1;
+        Enemy enemy = new Enemy(type, enemyArt.get(type), tileMap, tile);
+        if (hasEnemy(enemy.getId())) return -1;
+        EnemyAI ai = new EnemyAI(enemy, tileMap, this);
+        enemies.add(ai);
+        Hero nearest = nearestHero(enemy.getX(), enemy.getY());
+        if (nearest != null) ai.alertAt(nearest.getX(), nearest.getY());
+        return enemy.getId();
+    }
+
+    /** Whether the robot with this id is still standing on the computer that runs the robots. */
+    public boolean hasEnemy(int id) {
+        for (EnemyAI ai : enemies) {
+            if (ai.getEnemy().getId() == id) return true;
+        }
+        return false;
+    }
+
+    /** Tells the world about a hero. robots can then look for, chase and hurt the heroes. */
     public void addHero(Hero hero) {
         heroes.add(hero);
     }
 
     public void removeHero(Hero hero) {
         heroes.remove(hero);
+    }
+
+    /** The level's bosses and the keys they drop. */
+    public BossRoster getBosses() {
+        return bosses;
     }
 
     /** How many robots are still standing. */
@@ -254,6 +294,7 @@ public class GameWorld {
         if (enabled == (replicaState != null)) return;
         replicaState = enabled ? new EnemyWorldState() : null;
         replicaRobots.clear();
+        bosses.setReplica(enabled);
         detectionZone.clear();
         meleeHits.clear();
         // Shots from the previous encounter must not hit anyone in the new one.
@@ -283,6 +324,7 @@ public class GameWorld {
             shots.add(shot);
         }
         state.shots = shots.toArray(new EnemyWorldState.Shot[0]);
+        bosses.capture(state);
         return state;
     }
 
@@ -305,6 +347,7 @@ public class GameWorld {
         }
         // Only IDs in this update are drawn or hit. A missing robot has died on the host.
         replicaState = state;
+        bosses.apply(state);
     }
 
     /** Fires a robot's shot from the floor spot (x, y) toward `rotation` degrees. It hits heroes, not robots. */
@@ -323,7 +366,7 @@ public class GameWorld {
     }
 
     /** The hero nearest to (x, y), or null if the world knows of none. */
-    private Hero nearestHero(float x, float y) {
+    public Hero nearestHero(float x, float y) {
         Hero nearest = null;
         for (Hero hero : heroes) {
             if (nearest == null || Math.hypot(hero.getX() - x, hero.getY() - y) < Math.hypot(nearest.getX() - x, nearest.getY() - y)) {
@@ -350,13 +393,43 @@ public class GameWorld {
         return false;
     }
 
-    /** Leaves a weapon on the floor at (x, y), pointing `rotation` degrees (0 = right, counterclockwise). */
+    public int shotRow(float x, float y) {
+        return TileMap.rowAt(y) + (tileMap.isWallAt(x, y) ? 1 : 0);
+    }
+
+     private int effectRow(Effect effect) {
+        float floorY = effect.y - FLIGHT_HEIGHT;
+        int row = TileMap.rowAt(floorY);
+        if (!tileMap.isWallAt(effect.x, floorY) || tileMap.isWallAt(effect.x, floorY + TileMap.TILE_SIZE)) return row;
+        if (tileMap.isDrawnOnWallTop(effect.x, floorY, effect.y)) return row + 1;
+        Hero maker = nearestHero(effect.x, effect.y);
+        boolean madeFromBehind = maker != null && TileMap.rowAt(maker.getY()) > row
+                && Math.hypot(maker.getX() - effect.x, maker.getY() - floorY) <= EFFECT_MAKER_RANGE;
+        return madeFromBehind ? row + 1 : row;
+    }
+
+    /** Has the wall in front of a shot drawn see-through round it. */
+    public void revealShot(EffectType sprite, float x, float y, float height, float rotation, float flown) {
+        // (x, y) is the shot's tip, and the rest of it trails behind: an arrow's shaft, a bolt's long glowing
+        // tail. One round window on the tip would leave the tail under solid stone, so a row of them is laid
+        // back along the shot, as far as it is drawn, to make one long window the shape of the shot.
+        float floorY = y;
+        if (tileMap.isWallAt(x, y)) floorY = (TileMap.rowAt(y) + 1) * TileMap.TILE_SIZE; // it counts as over the tile behind that wall
+        float length = Math.min(Math.min(sprite.pivotX, flown + SHOT_HEAD_ROOM), SHOT_WINDOW_LENGTH);
+        float alongX = MathUtils.cosDeg(rotation);
+        float alongY = MathUtils.sinDeg(rotation);
+        for (float back = 0f; back <= length; back += SHOT_WINDOW_STEP) {
+            tileMap.revealBehind(x - alongX * back, floorY, y + height - alongY * back - floorY, SHOT_WINDOW, SHOT_WINDOW_SOLID);
+        }
+    }
+
+    /** Leaves a weapon on the floor at (x, y), pointing rotation degrees (0 = right, counterclockwise). */
     public void dropWeapon(Weapon weapon, float x, float y, float rotation) {
         droppedWeapons.add(new DroppedWeapon(weapon, x, y, rotation));
     }
 
     /**
-     * Takes the nearest dropped weapon within `range` of (x, y) off the floor and returns it,
+     * Takes the nearest dropped weapon within range of (x, y) off the floor and returns it,
      * or returns null if there is none.
      */
     public Weapon takeNearestWeapon(float x, float y, float range) {
@@ -384,26 +457,13 @@ public class GameWorld {
     }
 
     /**
-     * With the effect flipped top to bottom before it is turned to rotation, a slash
-     * drawn sweeping downward stays sweeping downward when it is turned round to point left.
+     * With the effect flipped top to bottom before it is turned to rotation.
+     * a slash drawn sweeping downward stays sweeping downward when it is turned round to point left.
      */
     public void playEffect(EffectType type, float x, float y, float rotation, boolean behindHeroes, boolean mirrored) {
         effects.add(new Effect(type, x, y, rotation, behindHeroes, mirrored));
     }
 
-    /**
-     * Fires an arrow or bolt from the floor spot (x, y) toward rotation degrees.
-     * trail is an effect that streams out behind it as it flies, or null for none.
-     */
-    public void fireProjectile(EffectType sprite, EffectType trail, EffectType impact, float damage, float x, float y, float rotation, float speed) {
-        fireProjectile(sprite, trail, impact, damage, x, y, rotation, speed, FLIGHT_HEIGHT, MIN_LEVEL_DISTANCE);
-    }
-
-    /**
-     * For a shot that leaves from `startHeight` above the floor, like the head of a
-     * staff. `levelDistance` is how far away the thing aimed at is: the shot is drawn flying
-     * straight at it, reaching normal flight height as it gets there.
-     */
     public void fireProjectile(EffectType sprite, EffectType trail, EffectType impact, float damage, float x, float y, float rotation, float speed,
                                float startHeight, float levelDistance) {
         projectiles.add(new Projectile(sprite, trail, impact, damage, x, y, rotation, speed, startHeight, levelDistance));
@@ -422,10 +482,44 @@ public class GameWorld {
     /** Call once a frame, before the heroes update. */
     public void update(float deltaSeconds) {
         if (replicaState == null) updateEnemies(deltaSeconds);
+        bosses.updateEffects(deltaSeconds);
         updateEffectsAndProjectiles(deltaSeconds);
+        revealWalls();
+    }
+
+    /**
+     * Tells the map where everything is that a wall's top could be covering (heroes, robots,
+     * bosses, shots in flight, weapons on the floor, attack effects), so the wall in front of each is drawn
+     * see-through and none of them is lost behind it.
+     */
+    private void revealWalls() {
+        for (Hero hero : heroes) tileMap.revealBody(hero.getX(), hero.getY(), BODY_WINDOW_HEIGHT, BODY_WINDOW_WIDTH, BODY_WINDOW_TALL);
+        for (int i = 0; i < getEnemyCount(); i++) {
+            Enemy enemy = visibleEnemy(i);
+            if (enemy != null) tileMap.revealBody(enemy.getX(), enemy.getY(), BODY_WINDOW_HEIGHT, BODY_WINDOW_WIDTH, BODY_WINDOW_TALL);
+        }
+        bosses.revealWalls();
+        for (Projectile projectile : projectiles) {
+            revealShot(projectile.sprite, projectile.x, projectile.y, projectile.height(), projectile.drawnRotation(), projectile.flown());
+        }
+        if (replicaState != null) {
+            for (EnemyWorldState.Shot shot : replicaState.shots) revealShot(shot.sprite, shot.x, shot.y, shot.height, shot.rotation, shot.flown);
+        }
+        for (DroppedWeapon dropped : droppedWeapons) tileMap.revealBehind(dropped.x, dropped.y, 0f, DROP_WINDOW);
+        // a slash, a burst or an impact: a window as big as the effect is drawn, within reason
+        for (Effect effect : effects) {
+            float size = Math.max(effect.type.frameWidth, effect.type.frameHeight) * effect.type.scale;
+            // the floor it counts as over: the bottom of the row it is drawn with, if that is not its own
+            float floorY = effect.y - FLIGHT_HEIGHT;
+            int row = effectRow(effect);
+            if (row != TileMap.rowAt(floorY)) floorY = row * TileMap.TILE_SIZE;
+            tileMap.revealBehind(effect.x, floorY, effect.y - floorY,
+                    MathUtils.clamp(size * EFFECT_WINDOW_SHARE, EFFECT_WINDOW_MIN, EFFECT_WINDOW_MAX));
+        }
     }
 
     private void updateEnemies(float deltaSeconds) {
+        bosses.update(deltaSeconds, heroes, meleeHits);
         // The blows the heroes struck last frame land on the robots now.
         for (MeleeHit hit : meleeHits) {
             for (Iterator<EnemyAI> it = enemies.iterator(); it.hasNext(); ) {
@@ -435,6 +529,8 @@ public class GameWorld {
                 Hero striker = nearestHero(hit.x, hit.y);
                 float fromX = striker == null ? hit.x : striker.getX();
                 float fromY = striker == null ? hit.y : striker.getY();
+                // A blade does not reach through a wall: nothing on the far side of one is hit.
+                if (!tileMap.hasClearLine(fromX, fromY, ai.getEnemy().getX(), ai.getEnemy().getY())) continue;
                 if (damageEnemy(ai, hit.damage, fromX, fromY)) it.remove();
             }
         }
@@ -485,7 +581,7 @@ public class GameWorld {
                 float step = Math.min(PROJECTILE_STEP, distance - moved);
                 float nextX = projectile.x + projectile.velocityX / speed * step;
                 float nextY = projectile.y + projectile.velocityY / speed * step;
-                if (tileMap.isSolidAt(nextX, nextY)) {
+                if (tileMap.stopsShot(nextX, nextY, FLIGHT_HEIGHT)) {
                     stopped = true;
                 } else {
                     boolean hit = hitTarget(projectile, nextX, nextY + projectile.height());
@@ -514,6 +610,7 @@ public class GameWorld {
                 }
             }
         } else {
+            if (bosses.strikeAt(x, y, projectile.damage, replicaState == null)) return true;
             for (int i = 0; i < getEnemyCount(); i++) {
                 if (!visibleEnemy(i).isStruckAt(x, y)) continue;
                 if (replicaState == null && damageEnemy(enemies.get(i), projectile.damage, fromX, fromY)) {
@@ -566,6 +663,7 @@ public class GameWorld {
     public void drawRowFloor(SpriteBatch batch, int row) {
         // The robots' detection zones are a tint on the floor itself, under everything else.
         detectionZone.drawRow(batch, pixelTexture, row);
+        bosses.drawRowFloor(batch, pixelTexture, row);
         for (DroppedWeapon dropped : droppedWeapons) {
             if (TileMap.rowAt(dropped.y) != row) continue;
             // The ground sprites point right; turn each about its middle to the angle it was dropped at.
@@ -577,6 +675,8 @@ public class GameWorld {
                     0, 0, texture.getWidth(), texture.getHeight(), false, false);
         }
         drawRowFlying(batch, row, true);
+        // A boss stands over what lies on the floor of its row.
+        bosses.drawRowBosses(batch, row);
         // Robots are drawn with their row, before heroes. a hero in the same row stands in front.
         for (int i = 0; i < getEnemyCount(); i++) {
             Enemy enemy = visibleEnemy(i);
@@ -591,20 +691,21 @@ public class GameWorld {
             Enemy enemy = visibleEnemy(i);
             if (enemy.getRow() == row) enemy.drawBars(batch, pixelTexture);
         }
+        bosses.drawRowAir(batch, pixelTexture, row);
     }
 
     /** Draws the projectiles and effects of one row that go behind that row's heroes, or the ones that go in front. */
     private void drawRowFlying(SpriteBatch batch, int row, boolean behindHeroes) {
         if (replicaState != null) {
             for (EnemyWorldState.Shot shot : replicaState.shots) {
-                if (TileMap.rowAt(shot.y) == row && shot.behindHeroes == behindHeroes) {
+                if (shotRow(shot.x, shot.y) == row && shot.behindHeroes == behindHeroes) {
                     drawTrail(batch, shot.sprite, shot.time, shot.x, shot.y + shot.height,
                             shot.rotation, shot.flown + SHOT_HEAD_ROOM);
                 }
             }
         }
         for (Projectile projectile : projectiles) {
-            if (TileMap.rowAt(projectile.y) != row) continue;
+            if (shotRow(projectile.x, projectile.y) != row) continue;
             // A shot heading up the screen is going away from the camera, past whoever fired it.
             if ((projectile.velocityY > 0f) != behindHeroes) continue;
             if (projectile.trail != null) {
@@ -620,7 +721,7 @@ public class GameWorld {
         }
         for (Effect effect : effects) {
             // An effect is sorted by the floor under it, not by how high it is drawn.
-            if (TileMap.rowAt(effect.y - FLIGHT_HEIGHT) != row || effect.behindHeroes != behindHeroes) continue;
+            if (effect.behindHeroes != behindHeroes || effectRow(effect) != row) continue;
             drawFrame(batch, effect.type, effect.time, effect.x, effect.y, effect.rotation, effect.mirrored);
         }
     }
@@ -629,6 +730,7 @@ public class GameWorld {
         for (Texture texture : effectTextures.values()) texture.dispose();
         for (Texture texture : groundTextures.values()) texture.dispose();
         for (Enemy.Art art : enemyArt.values()) art.dispose();
+        bosses.dispose();
         pixelTexture.dispose();
     }
 }

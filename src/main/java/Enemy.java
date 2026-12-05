@@ -121,7 +121,7 @@ public class Enemy {
         this.art = art;
         this.tileMap = tileMap;
         x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
-        y = spawnTile.y * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f - HITBOX_HEIGHT / 2f;
+        y = tileMap.standingY(spawnTile.x, spawnTile.y, HITBOX_HEIGHT);
         health = type.maxHealth;
         shield = type.maxShield;
         sinceHit = SHIELD_REFILL_DELAY;
@@ -251,6 +251,11 @@ public class Enemy {
 
     public void setAwareness(float awareness) {
         this.awareness = awareness;
+    }
+
+    /** The number that tells this robot from every other: the tile it spawned on, flattened using the map width. */
+    public int getId() {
+        return spawnId;
     }
 
     public float getX() {

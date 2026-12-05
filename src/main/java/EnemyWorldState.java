@@ -4,6 +4,9 @@ import com.badlogic.gdx.utils.IntSet;
 public class EnemyWorldState {
     public Robot[] robots = {};
     public Shot[] shots = {};
+    public BossState[] bosses = {};
+    public BossState.Key[] keys = {};
+    public int gatesOpen; // how many of the map's gates are open, counting from the bottom of the map
 
     public static class Robot {
         public int id; // Original spawn tile, flattened using the map width.
@@ -22,7 +25,7 @@ public class EnemyWorldState {
     }
 
     public boolean isValid() {
-        if (robots == null || shots == null) return false;
+        if (robots == null || shots == null || gatesOpen < 0 || !BossState.areValid(bosses, keys)) return false;
         IntSet ids = new IntSet();
         for (Robot robot : robots) {
             if (robot == null || robot.type == null || robot.id < 0 || !ids.add(robot.id)

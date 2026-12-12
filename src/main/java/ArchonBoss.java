@@ -341,7 +341,7 @@ public class ArchonBoss extends Boss {
 
     /** The way a seeker points: at the hero it is after. Every computer can work this out, so it is not sent. */
     private float seekerHeading(int i) {
-        Hero nearest = world.nearestHero(orbs[i], orbs[i + 1]);
+        Hero nearest = world.nearestSeenHero(orbs[i], orbs[i + 1]);
         return nearest == null ? 0f : MathUtils.atan2(nearest.getY() - orbs[i + 1], nearest.getX() - orbs[i]) * MathUtils.radiansToDegrees;
     }
 

@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 
 /**
  * This class is what every boss shares: where it is, its health, walking, how it is drawn, its health bar, and the warning it
@@ -20,7 +21,7 @@ import java.util.ArrayList;
  *
  * Unlike the robots, a boss is too heavy to be knocked back or staggered.
  */
-public abstract class Boss {
+public abstract class Boss implements RouteWalker {
     /** A kind of boss's sprite sheets, cut into frames. */
     public static class Art {
         private final Texture standing;
@@ -128,6 +129,8 @@ public abstract class Boss {
     private int phase;
     private float unseenTimer;
     private ArrayList<GridPoint2> path = new ArrayList<>();
+    private final HashMap<GridPoint2, Integer> searchCosts = new HashMap<>(); // for the paths cheat
+    private long searchTime;
     private float repathTimer;
     private float stuckTimer;
     private float detourTimer;
@@ -249,7 +252,8 @@ public abstract class Boss {
         if (repathTimer <= 0f || path.isEmpty()) {
             GridPoint2 from = tileOf(x, y);
             GridPoint2 to = tileOf(targetX, targetY);
-            path = Pathfinder.findPath(from, to, tile -> tile.equals(from) || tile.equals(to) || hasRoom(tile));
+            path = Pathfinder.findPath(from, to, tile -> tile.equals(from) || tile.equals(to) || hasRoom(tile), searchCosts);
+            searchTime = System.nanoTime();
             // standing against a wall, it cannot get to the middle of its own tile: head for the next one
             if (path.size() > 1 && !hasRoom(path.get(0))) path.remove(0);
             else skipTileBehind(path);
@@ -265,6 +269,21 @@ public abstract class Boss {
             step(nextX, nextY, speed, deltaSeconds);
         }
         return false;
+    }
+
+    @Override
+    public ArrayList<GridPoint2> getPath() {
+        return path;
+    }
+
+    @Override
+    public HashMap<GridPoint2, Integer> getSearchCosts() {
+        return searchCosts;
+    }
+
+    @Override
+    public long getSearchTime() {
+        return searchTime;
     }
 
     /**

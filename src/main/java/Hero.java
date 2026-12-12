@@ -57,6 +57,9 @@ public class Hero {
     private static final float AIM_HEIGHT = 24f; // Height of the point the hero aims from, above the feet.
     private static final float FAVORED_DAMAGE_BONUS = 1.25f; // Damage multiplier with the class's favored weapon type.
     private static final float SHIELD_SPEED_FACTOR = 0.85f; // Speed debuff factor for a class slowed by a shield.
+    // cheats (see Cheats)
+    private static final float FAST_SPEED_FACTOR = 2f; // speed: how much faster the hero moves
+    private static final float ONE_HIT_DAMAGE = 1000000f; // dmg: enough to destroy anything in one blow
 
     // attacking
     private static final float HEAVY_CHARGE_TIME = 0.6f; // Seconds left click must be held for a heavy attack.
@@ -302,6 +305,14 @@ public class Hero {
     private boolean blocking;
     private Consumer<PlayerState> attackListener;
     private Consumer<HeroHit> hitListener;
+    private boolean controlsLocked; // the keyboard and mouse buttons are being used for something else (the console)
+    // cheats (see Cheats)
+    private boolean invulnerable;
+    private boolean hidden;
+    private boolean fast;
+    private boolean noCooldown;
+    private boolean oneHitKills;
+    private boolean noclip;
 
     public Hero(HeroClass heroClass, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
         this(heroClass, tileMap, world, spawnTile, Input.Keys.W, Input.Keys.S, Input.Keys.A, Input.Keys.D);
@@ -349,7 +360,7 @@ public class Hero {
     }
 
     private int held(int key) {
-        if (Gdx.input.isKeyPressed(key)) {
+        if (!controlsLocked && Gdx.input.isKeyPressed(key)) {
             return 1;
         }
         return 0;
@@ -482,6 +493,7 @@ public class Hero {
 
     /** A light attack's damage: the weapon's, with the class bonus if it is the favored type, or a punch. */
     public float getAttackDamage() {
+        if (oneHitKills) return ONE_HIT_DAMAGE;
         if (weapon == null) return PUNCH_DAMAGE;
         return weapon.damage * (hasFavoredWeapon() ? FAVORED_DAMAGE_BONUS : 1f);
     }
@@ -492,6 +504,7 @@ public class Hero {
         if (offHand != null && heroClass.slowedByShield) speed *= SHIELD_SPEED_FACTOR;
         if (blocking) speed *= BLOCK_SPEED_FACTOR;
         if (charging && chargeTime >= CHARGE_SHOWN_AFTER) speed *= CHARGE_SPEED_FACTOR;
+        if (fast) speed *= FAST_SPEED_FACTOR;
         return speed;
     }
 
@@ -506,6 +519,8 @@ public class Hero {
     }
 
     private boolean blockedAt(float feetX, float feetY) {
+        // walking through walls still stops at the edge of the map
+        if (noclip) return feetX < 0f || feetX > tileMap.getWidth() || feetY < 0f || feetY > tileMap.getHeight();
         return tileMap.overlapsSolid(feetX, feetY + HITBOX_HEIGHT / 2f, HITBOX_WIDTH, HITBOX_HEIGHT);
     }
 
@@ -529,9 +544,13 @@ public class Hero {
     /** Picks up the nearest dropped weapon. A weapon already in hand is dropped first. */
     private void pickUpWeapon() {
         Weapon found = world.takeNearestWeapon(x, y + HITBOX_HEIGHT / 2f, PICKUP_RANGE);
-        if (found == null) return;
+        if (found != null) swapWeapon(found);
+    }
+
+    /** Takes a weapon in hand, dropping the one already there. */
+    public void swapWeapon(Weapon newWeapon) {
         dropWeapon();
-        equip(found);
+        equip(newWeapon);
     }
 
     /** Seconds the current swing lasts, wind-up to recovery. */
@@ -662,8 +681,8 @@ public class Hero {
             knockbackY *= kept;
             if (Math.abs(knockbackX) < 1f && Math.abs(knockbackY) < 1f) knockbackX = knockbackY = 0f;
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) dropWeapon();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.E)) pickUpWeapon();
+        if (!controlsLocked && Gdx.input.isKeyJustPressed(Input.Keys.Q)) dropWeapon();
+        if (!controlsLocked && Gdx.input.isKeyJustPressed(Input.Keys.E)) pickUpWeapon();
 
         // The hero always faces the mouse. The mouse is in window pixels; the camera turns that into a spot on the map.
         camera.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY(), 0));
@@ -676,11 +695,11 @@ public class Hero {
         }
 
         // right click: raise the shield
-        blocking = offHandShown() && Gdx.input.isButtonPressed(Input.Buttons.RIGHT);
+        blocking = offHandShown() && !controlsLocked && Gdx.input.isButtonPressed(Input.Buttons.RIGHT);
 
         // left click: tap for a light attack, hold and release for a heavy one
         advanceAttacks(deltaSeconds, true);
-        boolean attackHeld = Gdx.input.isButtonPressed(Input.Buttons.LEFT);
+        boolean attackHeld = !controlsLocked && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
         if (blocking) {
             charging = false;
         } else if (!charging && attackHeld && cooldown == 0f) {
@@ -766,7 +785,7 @@ public class Hero {
             world.playEffect(EffectType.SPARK_STEEL, x, y + AIM_HEIGHT, hit.direction + 180f);
             return;
         }
-        health -= hit.damage;
+        if (!invulnerable) health -= hit.damage;
         world.playEffect(EffectType.PUNCH_LIGHT, x, y + AIM_HEIGHT, 0f);
         if (health <= 0f) {
             health = MAX_HEALTH;
@@ -776,13 +795,66 @@ public class Hero {
         }
     }
 
+    /** While locked, the hero ignores the keyboard and the mouse buttons (it still faces the mouse). */
+    public void setControlsLocked(boolean locked) {
+        controlsLocked = locked;
+    }
+
+    /** god: the hero takes no damage. Turning it on also fills the hero's health. */
+    public void setInvulnerable(boolean on) {
+        invulnerable = on;
+        if (on) health = MAX_HEALTH;
+    }
+
+    /** invis: robots and bosses do not see the hero. */
+    public void setHidden(boolean on) {
+        hidden = on;
+    }
+
+    public boolean isHidden() {
+        return hidden;
+    }
+
+    /** speed: the hero moves FAST_SPEED_FACTOR times as fast. */
+    public void setFast(boolean on) {
+        fast = on;
+    }
+
+    /** spam: there is no wait between attacks. */
+    public void setNoCooldown(boolean on) {
+        noCooldown = on;
+    }
+
+    /** dmg: every attack destroys what it hits. */
+    public void setOneHitKills(boolean on) {
+        oneHitKills = on;
+    }
+
+    /** noclip: walls, props and gates do not stop the hero. */
+    public void setNoclip(boolean on) {
+        noclip = on;
+    }
+
+    /**
+     * Puts the hero's feet at x, standing in the middle of the given row, as if they had walked
+     * there. Returns false, and leaves the hero where they were, if a wall or prop is in the way.
+     */
+    public boolean teleport(float newX, int row) {
+        float newY = tileMap.standingY(0, row, HITBOX_HEIGHT);
+        if (tileMap.overlapsSolid(newX, newY + HITBOX_HEIGHT / 2f, HITBOX_WIDTH, HITBOX_HEIGHT)) return false;
+        x = newX;
+        y = newY;
+        knockbackX = knockbackY = 0f;
+        return true;
+    }
+
     /** The map row the hero's feet are in, used to draw the hero in front of or behind walls. */
     public int getRow() {
         return TileMap.rowAt(y);
     }
 
     private void advanceAttacks(float deltaSeconds, boolean localPlayer) {
-        cooldown = Math.max(0f, cooldown - deltaSeconds);
+        cooldown = noCooldown ? 0f : Math.max(0f, cooldown - deltaSeconds);
         lungeTimer = Math.max(0f, lungeTimer - deltaSeconds);
         punchTimer = Math.max(0f, punchTimer - deltaSeconds);
         if (swingTime >= 0f) {
@@ -867,6 +939,8 @@ public class Hero {
         state.chargeTime = chargeTime;
         state.blocking = blocking;
         state.health = health;
+        state.hidden = hidden;
+        state.oneHitKills = oneHitKills;
         return state;
     }
 
@@ -892,6 +966,8 @@ public class Hero {
         chargeTime = state.chargeTime;
         blocking = state.blocking;
         health = state.health;
+        hidden = state.hidden;
+        oneHitKills = state.oneHitKills;
     }
 
     public void draw(SpriteBatch batch) {

@@ -1,11 +1,12 @@
 import com.badlogic.gdx.utils.IntSet;
 
-/** The living robots and airborne enemy shots in one host update. */
+/** The living robots, airborne enemy shots and weapons on the floor in one host update. */
 public class EnemyWorldState {
     public Robot[] robots = {};
     public Shot[] shots = {};
     public BossState[] bosses = {};
     public BossState.Key[] keys = {};
+    public FloorWeapon[] weapons = {};
     public int gatesOpen; // how many of the map's gates are open, counting from the bottom of the map
 
     public static class Robot {
@@ -24,6 +25,12 @@ public class EnemyWorldState {
         public boolean behindHeroes;
     }
 
+    public static class FloorWeapon {
+        public int id;
+        public Weapon weapon;
+        public float x, y, rotation;
+    }
+
     public boolean isValid() {
         if (robots == null || shots == null || gatesOpen < 0 || !BossState.areValid(bosses, keys)) return false;
         IntSet ids = new IntSet();
@@ -39,6 +46,11 @@ public class EnemyWorldState {
             if (shot == null || shot.sprite == null || !Float.isFinite(shot.x) || !Float.isFinite(shot.y)
                     || !Float.isFinite(shot.height) || !Float.isFinite(shot.rotation)
                     || !nonnegative(shot.flown) || !nonnegative(shot.time)) return false;
+        }
+        if (weapons == null) return false;
+        for (FloorWeapon weapon : weapons) {
+            if (weapon == null || weapon.weapon == null || !Float.isFinite(weapon.x) || !Float.isFinite(weapon.y)
+                    || !Float.isFinite(weapon.rotation)) return false;
         }
         return true;
     }

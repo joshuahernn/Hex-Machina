@@ -74,6 +74,9 @@ public class TileMap {
     private static final float PROP_SIDE_GAP = 6f;
     private static final float CHEST_SIDE_GAP = 5f; // a chest is a little wider than a barrel or crate
     private static final float PROP_FRONT_GAP = 2f;
+    private static final Color EXIT_SEALED = new Color(0.3f, 0.32f, 0.38f, 1f); // the exit's light is out until the last boss falls
+    private static final float EXIT_LIGHT_TIME = 1.5f; // seconds the exit takes to light up once it opens
+    private final Color exitTint = new Color();
 
     /** Draws whatever stands in one row of the map (players, enemies). */
     public interface RowDrawer {
@@ -88,6 +91,8 @@ public class TileMap {
     private final ArrayList<GridPoint2> bossSpawns = new ArrayList<>();
     // left tile of each two-tile-wide gate, in the order the party reaches them (bottom of the map first)
     private final ArrayList<GridPoint2> gates = new ArrayList<>();
+    private GridPoint2 exit; // the left tile of the dungeon exit, or null if the map has none
+    private float exitLit = -1f; // seconds since the exit opened and began to light up, or -1 while it is sealed
     private boolean[][] revealWanted; // a wall tile that a window reported since the last draw reaches
     private final FloatArray windows = new FloatArray(); // the windows reported since the last draw, WINDOW_VALUES numbers each
     private final FloatArray nearWindows = new FloatArray(); // the ones that reach the wall tile being drawn
@@ -211,6 +216,7 @@ public class TileMap {
                             + (rows - row) + ", column " + (col + 1) + ")");
                 }
                 if (tile == GATE && !isDoorTile(GATE, col - 1, row)) gates.add(new GridPoint2(col, row));
+                if (tile == EXIT && !isDoorTile(EXIT, col - 1, row)) exit = new GridPoint2(col, row);
             }
         }
     }
@@ -246,6 +252,21 @@ public class TileMap {
     /** The left tile of each gate, in the order the party reaches them. */
     public ArrayList<GridPoint2> getGates() {
         return gates;
+    }
+
+    /** The left tile of the dungeon exit, or null if the map has none. */
+    public GridPoint2 getExit() {
+        return exit;
+    }
+
+    public void openExit() {
+        if (exit == null || exitLit >= 0f) return;
+        exitLit = 0f;
+        MapCamera.shakeAt((exit.x + 1) * TILE_SIZE, (exit.y + 0.5f) * TILE_SIZE, GATE_SHAKE);
+    }
+
+    public boolean isExitOpen() {
+        return exitLit >= 0f;
     }
 
     private boolean isDoorTile(char door, int col, int row) {
@@ -579,6 +600,8 @@ public class TileMap {
                 if (unlatched || stopped) MapCamera.shakeAt((col + 0.5f) * TILE_SIZE, (gate.y + 0.5f) * TILE_SIZE, GATE_SHAKE);
             }
         }
+        if (exitLit >= 0f) exitLit += Gdx.graphics.getDeltaTime();
+        exitTint.set(EXIT_SEALED).lerp(Color.WHITE, exitLit < 0f ? 0f : Math.min(1f, exitLit / EXIT_LIGHT_TIME));
         float halfWidth = camera.viewportWidth * camera.zoom / 2f;
         float halfHeight = camera.viewportHeight * camera.zoom / 2f;
         int colMin = firstVisible(camera.position.x - halfWidth);
@@ -607,7 +630,11 @@ public class TileMap {
                     if (row >= 0 && row < rows && col >= 0 && col < cols) {
                         char tile = tiles[row][col];
                         if (tile == TORCH_WALL) batch.draw(torchTexture, x, y - WALL_BASE + TORCH_RAISE);
-                        if (tile == EXIT) batch.draw(exitHalves[isDoorTile(EXIT, col - 1, row) ? 1 : 0], x, y - WALL_BASE);
+                        if (tile == EXIT) {
+                            batch.setColor(exitTint);
+                            batch.draw(exitHalves[isDoorTile(EXIT, col - 1, row) ? 1 : 0], x, y - WALL_BASE);
+                            batch.setColor(Color.WHITE);
+                        }
                     }
                 } else {
                     if (row >= 0 && row < rows && tiles[row][col] == GATE) drawOpenDoor(batch, col, row, x, y - WALL_BASE);

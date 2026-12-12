@@ -32,6 +32,7 @@ public class MenuScreen extends ScreenAdapter {
             return;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) Gdx.app.exit();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F)) Main.toggleFullscreen();
 
         ScreenUtils.clear(0.24f, 0.26f, 0.28f, 1);
         viewport.apply();
@@ -39,6 +40,7 @@ public class MenuScreen extends ScreenAdapter {
         batch.begin();
         font.draw(batch, "Hex Machina", 0, VIEW_H * 0.7f, VIEW_W, Align.center, false);
         font.draw(batch, "Press ENTER to start", 0, VIEW_H * 0.5f, VIEW_W, Align.center, false);
+        font.draw(batch, "F: fullscreen (F11 in game)", 0, VIEW_H * 0.4f, VIEW_W, Align.center, false);
         batch.end();
     }
 

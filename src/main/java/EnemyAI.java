@@ -2,6 +2,7 @@ import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 
 /**
  * How a robot thinks. Adapted from Rebound's Enemy Tanks: the same states, minus Investigate, plus
@@ -40,7 +41,7 @@ import java.util.ArrayList;
  * What a robot can see: a cone ahead of it, VISION_ANGLE wide and VISION_RANGE long, plus a
  * circle NEAR_RANGE round it so nobody can stand right behind it unnoticed. Walls block both.
  */
-public class EnemyAI {
+public class EnemyAI implements RouteWalker {
     public static final float PATROL_PAUSE_MIN = 2f;
     public static final float PATROL_PAUSE_MAX = 5f;
     public static final int PATROL_AREA_STEPS = 6; // The patrol area is every floor tile within this many steps of the spawn.
@@ -86,6 +87,8 @@ public class EnemyAI {
     private final GridPoint2 homeTile;
     private State state = State.PATROL;
     private ArrayList<GridPoint2> path = new ArrayList<>();
+    private final HashMap<GridPoint2, Integer> searchCosts = new HashMap<>(); // for the paths cheat
+    private long searchTime;
     private float pauseTimer;
     private float stuckTimer;
     private ArrayList<GridPoint2> trackedPath; // the path, and the tile on it, that stuckTimer is timing
@@ -136,7 +139,21 @@ public class EnemyAI {
         }
     }
 
-    /** Whether this robot's detection zone is shown on the floor. */
+    @Override
+    public ArrayList<GridPoint2> getPath() {
+        return path;
+    }
+
+    @Override
+    public HashMap<GridPoint2, Integer> getSearchCosts() {
+        return searchCosts;
+    }
+
+    @Override
+    public long getSearchTime() {
+        return searchTime;
+    }
+
     public boolean isZoneShown() {
         return zoneShown;
     }
@@ -443,7 +460,8 @@ public class EnemyAI {
 
     /** The shortest route between two tiles over open floor, without the tile the robot is already past. */
     private ArrayList<GridPoint2> planPath(GridPoint2 from, GridPoint2 to) {
-        ArrayList<GridPoint2> route = Pathfinder.findPath(from, to, this::isOpen);
+        ArrayList<GridPoint2> route = Pathfinder.findPath(from, to, this::isOpen, searchCosts);
+        searchTime = System.nanoTime();
         skipTileBehind(route);
         return route;
     }

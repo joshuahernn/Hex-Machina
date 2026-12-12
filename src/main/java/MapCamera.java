@@ -6,10 +6,14 @@ import com.badlogic.gdx.math.MathUtils;
  * The scrolling view of the map. It shows a slice of the map ZOOM times smaller than the
  * window, scaled up to fill it, and follows a point up, down, left, and right.
  *
+ * The map is scaled up by a whole number that shows about as much of it as a 1920x1080 window does,
+ * so every map pixel stays the same whole number of screen pixels and the art stays sharp.
+ *
  * A heavy blow can shake the cam.
  */
 public class MapCamera {
     public static final int ZOOM = 3;
+    private static final float VIEW_HEIGHT = 1080f / ZOOM; // map pixels shown top to bottom in the 1920x1080 window
     private static final float SHAKE_EASE = 0.14f; // Seconds for a shake to lose about two thirds of its strength.
     private static final float SHAKE_REACH = 1.2f; // A blow shakes the view if it lands within this many view sizes of its middle.
     // the blow that is shaking the view just now, where it landed and how many map pixels it throws the view
@@ -18,13 +22,25 @@ public class MapCamera {
     private static float shakeAmount;
 
     public final OrthographicCamera camera = new OrthographicCamera();
-    private final float viewWidth;
-    private final float viewHeight;
+    private int scale; // screen pixels per map pixel
+    private float viewWidth;
+    private float viewHeight;
 
     public MapCamera() {
-        viewWidth = Gdx.graphics.getWidth() / (float) ZOOM;
-        viewHeight = Gdx.graphics.getHeight() / (float) ZOOM;
+        resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+    }
+
+    /** Call when the window changes size. */
+    public void resize(int width, int height) {
+        scale = Math.max(1, Math.round(height / VIEW_HEIGHT));
+        viewWidth = width / (float) scale;
+        viewHeight = height / (float) scale;
         camera.setToOrtho(false, viewWidth, viewHeight);
+    }
+
+    /** How many screen pixels one map pixel is drawn as. */
+    public int getScale() {
+        return scale;
     }
 
     /**
@@ -59,12 +75,12 @@ public class MapCamera {
         shakeAmount = amount;
     }
 
-    private static float snap(float value) {
-        return Math.round(value * ZOOM) / (float) ZOOM;
+    private float snap(float value) {
+        return Math.round(value * scale) / (float) scale;
     }
 
-    private static float center(float target, float viewSize, float mapSize) {
+    private float center(float target, float viewSize, float mapSize) {
         float center = mapSize <= viewSize ? mapSize / 2f : MathUtils.clamp(target, viewSize / 2f, mapSize - viewSize / 2f);
-        return Math.round(center * ZOOM) / (float) ZOOM;
+        return snap(center);
     }
 }

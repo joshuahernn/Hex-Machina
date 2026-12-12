@@ -14,5 +14,8 @@ public class PlayerState {
     public boolean blocking;
     public float health = Hero.MAX_HEALTH;
     public AttackEvent attack;
+    // cheats the host's robots have to know about (see Cheats)
+    public boolean hidden;
+    public boolean oneHitKills;
 }
 

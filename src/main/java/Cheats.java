@@ -163,7 +163,7 @@ public class Cheats {
     }
 
     private boolean isJoiner() {
-        return networking.getLocalPlayerId() == Networking.CLIENT_PLAYER_ID;
+        return Networking.isClient(networking.getLocalPlayerId());
     }
 
     private String send(String[] cmd) {
@@ -205,9 +205,11 @@ public class Cheats {
      */
     public void update() {
         if (networking.getLocalPlayerId() != Networking.HOST_PLAYER_ID) return;
-        String line;
-        while ((line = networking.pollCheat()) != null) {
-            hud.print("P" + Networking.CLIENT_PLAYER_ID + ": " + line + " - " + runForJoiner(line.split(" ")));
+        for (int id = Networking.HOST_PLAYER_ID + 1; id <= Networking.MAX_PLAYERS; id++) {
+            String line;
+            while ((line = networking.pollCheat(id)) != null) {
+                hud.print("P" + id + ": " + line + " - " + runForJoiner(line.split(" ")));
+            }
         }
     }
 

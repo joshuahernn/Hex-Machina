@@ -12,7 +12,7 @@ import java.util.EnumMap;
  * The part of the HUD seen while playing
  *
  * - bottom left panel: your character's face, health, and pictures of your weapon and off-hand;
- * - top left panel, the rest of the party: the other player's characters', class, player number and health;
+ * - top left panels: each teammate's portrait, class, player number and health;
  * - top right panel, or the stage: which boss the party is on, and a key for each gate, lit once the key
  *   that opens it has been picked up.
  */
@@ -70,25 +70,20 @@ public class StatusPanels {
         keyTexture = new Texture(Gdx.files.internal("objects/boss_key.png"));
     }
 
-    /**
-     * Draws the panels. other is the other player's hero, or null when playing alone;
-     * localPlayerId is this computer's player number (0 alone).
-     */
-    public void draw(SpriteBatch batch, Hero player, Hero other, int localPlayerId) {
-        draw(batch, player, other, localPlayerId, null);
-    }
-
-    /** The same, with label (if not null) in place of the stage number. */
-    public void draw(SpriteBatch batch, Hero player, Hero other, int localPlayerId, String label) {
-        drawYou(batch, player);
-        if (other != null) {
-            int otherNumber = localPlayerId == Networking.CLIENT_PLAYER_ID ? Networking.HOST_PLAYER_ID : Networking.CLIENT_PLAYER_ID;
-            drawPartyMember(batch, other, otherNumber, MARGIN, hud.getViewHeight() - MARGIN - PARTY_HEIGHT);
+    /** Remote heroes are indexed by player number. Empty slots and the local player's slot are null. */
+    public void draw(SpriteBatch batch, Hero player, Hero[] remoteHeroes, int localPlayerId, String label) {
+        drawYou(batch, player, localPlayerId);
+        float y = hud.getViewHeight() - MARGIN - PARTY_HEIGHT;
+        for (int id = 1; id < remoteHeroes.length; id++) {
+            Hero other = remoteHeroes[id];
+            if (other == null) continue;
+            drawPartyMember(batch, other, id, MARGIN, y);
+            y -= PARTY_HEIGHT + MARGIN;
         }
         drawStage(batch, label);
     }
 
-    private void drawYou(SpriteBatch batch, Hero player) {
+    private void drawYou(SpriteBatch batch, Hero player, int localPlayerId) {
         float width = INFO_X + BAR_WIDTH + GEAR_GAP + WEAPON_SLOT_WIDTH + GEAR_GAP + GEAR_SLOT + GEAR_GAP;
         float x = MARGIN;
         float y = MARGIN;
@@ -101,6 +96,10 @@ public class StatusPanels {
         art.text(batch, "you", nameEnd + 4, top - 7, HudArt.DIM_TEXT);
         art.bar(batch, x + INFO_X, top - 17 - BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT, player.getHealth() / Hero.MAX_HEALTH, HudArt.HEALTH);
         art.text(batch, Math.round(Math.max(0f, player.getHealth())) + "/" + Math.round(Hero.MAX_HEALTH), x + INFO_X, top - 26, HudArt.DIM_TEXT);
+        if (localPlayerId != 0) {
+            String number = "P" + localPlayerId;
+            art.text(batch, number, x + INFO_X + BAR_WIDTH - art.width(number), top - 26, HudArt.ACCENT);
+        }
 
         float weaponX = x + INFO_X + BAR_WIDTH + GEAR_GAP;
         art.slot(batch, weaponX, y + 4, WEAPON_SLOT_WIDTH, GEAR_SLOT);

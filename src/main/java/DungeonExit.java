@@ -7,7 +7,7 @@ import com.badlogic.gdx.math.GridPoint2;
  * screen fades and the run is over.
  *
  * Every computer works this out for itself from what it sees. The gates and bosses come from the
- * host, so the exit opens on both at about the same time.
+ * host, so the exit opens for everyone at about the same time.
  */
 public class DungeonExit {
     private static final float LEAVE_TIME = 1.2f; // seconds the screen takes to fade out once the party is all at the exit
@@ -26,18 +26,20 @@ public class DungeonExit {
         this.bosses = bosses;
     }
 
-    /** Call once a frame. other is the other player's hero, or null when playing alone. */
-    public void update(float deltaSeconds, Hero player, Hero other) {
+    /** Count the local player and each connected teammate at the door. */
+    public void update(float deltaSeconds, Hero player, Hero[] remoteHeroes) {
         if (leaving < 0f) runTime += deltaSeconds;
         if (!tileMap.isExitOpen() && isCleared()) tileMap.openExit();
-        heroCount = other == null ? 1 : 2;
-        heroesAtExit = 0;
-        if (tileMap.isExitOpen()) {
-            if (isAtDoorstep(player)) heroesAtExit++;
-            if (other != null && isAtDoorstep(other)) heroesAtExit++;
+        heroCount = 1;
+        boolean open = tileMap.isExitOpen();
+        heroesAtExit = open && isAtDoorstep(player) ? 1 : 0;
+        for (Hero other : remoteHeroes) {
+            if (other == null) continue;
+            heroCount++;
+            if (open && isAtDoorstep(other)) heroesAtExit++;
         }
         // once the whole party is in, they are on their way out: stepping back does not stop it
-        if (leaving < 0f && heroCount > 0 && heroesAtExit == heroCount) leaving = 0f;
+        if (leaving < 0f && heroesAtExit == heroCount) leaving = 0f;
         if (leaving >= 0f) leaving += deltaSeconds;
     }
 

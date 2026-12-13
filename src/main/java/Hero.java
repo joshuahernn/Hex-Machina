@@ -350,13 +350,17 @@ public class Hero {
             }
             walkFrames.put(STRIP_ORDER[i], cycle);
         }
+        setSpawn(spawnTile);
+
+        equip(heroClass.startingWeapon);
+        setOffHand(heroClass.startingOffHand);
+    }
+
+    public void setSpawn(GridPoint2 spawnTile) {
         x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
         y = tileMap.standingY(spawnTile.x, spawnTile.y, HITBOX_HEIGHT);
         spawnX = x;
         spawnY = y;
-
-        equip(heroClass.startingWeapon);
-        setOffHand(heroClass.startingOffHand);
     }
 
     private int held(int key) {

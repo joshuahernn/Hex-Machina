@@ -1,5 +1,5 @@
 /**
- * What the two players' computers say to each other about weapons on the floor. The host keeps the
+ * How players share weapons on the floor. The host keeps the
  * only real list, and sends it in every EnemyWorldState. A joined player asks for changes to it.
  * A weapon is only theirs once the host gives it, so two players can't pick up the same one.
  */
@@ -46,6 +46,7 @@ public class WeaponMessage {
 
     /** Whether the player with this number may be sent this: only the host gives, only a joined player asks. */
     public boolean isFor(int playerId) {
-        return (kind == Kind.GIVE) == (playerId == Networking.CLIENT_PLAYER_ID);
+        if (kind == Kind.GIVE) return Networking.isClient(playerId);
+        return playerId == Networking.HOST_PLAYER_ID;
     }
 }

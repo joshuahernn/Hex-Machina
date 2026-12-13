@@ -23,6 +23,12 @@ public class GameScreen extends ScreenAdapter {
     private Hero remoteHero;
     private String networkStatus;
     private float sendTimer;
+    // the HUD: the panels in the corners, and the console the cheats are typed into (backtick opens it)
+    private final HUD hud = new HUD(16);
+    private final StatusPanels statusPanels = new StatusPanels(hud, tileMap);
+    private final ControlsPanel controlsPanel = new ControlsPanel(hud);
+    private final Cheats cheats;
+    private final DungeonExit dungeonExit;
 
     public GameScreen(Main game, HeroClass heroClass) {
         this.game = game;
@@ -35,6 +41,16 @@ public class GameScreen extends ScreenAdapter {
         json.setOutputType(JsonWriter.OutputType.json);
         json.setUsePrototypes(false);
         player.setAttackListener(this::sendAttack);
+        world.setWeaponRequests(networking::sendWeapon);
+        cheats = new Cheats(hud, world, tileMap, player, networking);
+        dungeonExit = new DungeonExit(tileMap, world.getBosses());
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        if (width == 0 || height == 0) return; // minimized
+        mapCamera.resize(width, height);
+        hud.resize(width, height, mapCamera.getScale());
     }
 
     private void sendAttack(PlayerState state) {
@@ -47,17 +63,20 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void render(float delta) {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+        // While the console is open the keys are for typing, not for the game.
+        boolean keysFree = !hud.blocksKeys();
+        if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.setScreen(new MenuScreen(game));
             return;
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.G)) tileMap.openNextGate();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
+        if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.C)) controlsPanel.toggle();
+        if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.H)) {
             networking.host();
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.J)) {
+        if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.J)) {
             networking.connect();
         }
+        player.setControlsLocked(hud.isOpen());
 
         String status = networking.getStatus();
         if (!status.equals(networkStatus)) {
@@ -77,9 +96,16 @@ public class GameScreen extends ScreenAdapter {
                 player.applyHit(hit);
             }
         }
+        updateWeapons(playerId);
         updateRemoteHero(delta);
+        cheats.update();
         world.update(delta);
         player.update(delta, mapCamera.camera);
+        dungeonExit.update(delta, player, remoteHero);
+        if (dungeonExit.isLeft()) {
+            game.setScreen(new VictoryScreen(game, dungeonExit.getRunTime()));
+            return;
+        }
         mapCamera.follow(player.getX(), player.getY(), tileMap);
         batch.setProjectionMatrix(mapCamera.camera.combined);
 
@@ -105,7 +131,29 @@ public class GameScreen extends ScreenAdapter {
             if (player.getRow() == row) player.draw(batch);
             world.drawRowAir(batch, row);
         });
+        cheats.drawWorld(batch);
         batch.end();
+
+        hud.project(batch);
+        batch.begin();
+        statusPanels.draw(batch, player, remoteHero, playerId, dungeonExit.getLabel());
+        controlsPanel.draw(batch, player);
+        hud.draw(batch);
+        if (dungeonExit.getFade() > 0f) hud.art.box(batch, 0, 0, hud.getViewWidth(), hud.getViewHeight(), dungeonExit.getFadeColor());
+        batch.end();
+    }
+
+    /** The host answers what the joined player asked about floor weapons; the joined player takes what they are given. */
+    private void updateWeapons(int playerId) {
+        WeaponMessage message;
+        while ((message = networking.pollWeapon()) != null) {
+            if (playerId == Networking.CLIENT_PLAYER_ID) {
+                player.swapWeapon(message.weapon);
+                continue;
+            }
+            Weapon given = world.answerWeaponRequest(message);
+            if (given != null) networking.sendWeapon(WeaponMessage.give(given));
+        }
     }
 
     private void updateRemoteHero(float delta) {
@@ -144,6 +192,8 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void dispose() {
         networking.dispose();
+        hud.dispose();
+        statusPanels.dispose();
         Gdx.graphics.setTitle("Hex Machina");
         Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow);
         crosshair.dispose();

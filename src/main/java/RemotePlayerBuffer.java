@@ -70,6 +70,8 @@ final class RemotePlayerBuffer {
         result.chargeTime = from.chargeTime;
         result.blocking = from.blocking;
         result.health = from.health;
+        result.hidden = from.hidden;
+        result.oneHitKills = from.oneHitKills;
 
         if (history.size == 1) {
             return true;

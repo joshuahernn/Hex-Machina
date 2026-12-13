@@ -1,4 +1,5 @@
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -9,7 +10,9 @@ import com.badlogic.gdx.utils.IntMap;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.function.Consumer;
 
 /**
  * The loose things on the map that are not part of the tile map or a hero: weapons lying on
@@ -24,12 +27,14 @@ public class GameWorld {
      * `rotation` degrees (0 = right, counterclockwise): the way it was aimed when dropped.
      */
     public static class DroppedWeapon {
+        public final int id; // the host's number for it, so a joined player can say which one they mean
         public final Weapon weapon;
         public final float x;
         public final float y;
         public final float rotation;
 
-        DroppedWeapon(Weapon weapon, float x, float y, float rotation) {
+        DroppedWeapon(int id, Weapon weapon, float x, float y, float rotation) {
+            this.id = id;
             this.weapon = weapon;
             this.x = x;
             this.y = y;
@@ -137,6 +142,8 @@ public class GameWorld {
     private static final int SOLO = 1;
     // The share of the map's enemy spawns that get a robot, for a party of 1, 2 and 3 heroes.
     private static final float[] SPAWN_SHARE = {0.5f, 2f / 3f, 1f};
+    private static final Color PATH_COLOR = new Color(0xff5a4a48); // the paths cheat: a tint on each tile of a route
+    private static final int PATH_INSET = 2; // left clear at each edge of a tinted tile, so the tiles can be counted
     private static final float ENEMY_SPACING = 14f; // Robots closer together than this ease apart,
     private static final float SPACING_SPEED = 30f; // this fast, in map pixels per second.
     // Which kind of robot a spawn gets: a roll from ROLL_SIDES, fixed by where the spawn is.
@@ -167,6 +174,8 @@ public class GameWorld {
     private final EnumMap<EffectType, TextureRegion[]> effectFrames = new EnumMap<>(EffectType.class);
     private final EnumMap<Weapon, Texture> groundTextures = new EnumMap<>(Weapon.class);
     private final ArrayList<DroppedWeapon> droppedWeapons = new ArrayList<>();
+    private int nextWeaponId;
+    private Consumer<WeaponMessage> weaponRequests = message -> {}; // how a joined player's game asks the host about floor weapons
     private final ArrayList<Projectile> projectiles = new ArrayList<>();
     private final ArrayList<Effect> effects = new ArrayList<>();
     private final ArrayList<MeleeHit> meleeHits = new ArrayList<>();
@@ -175,6 +184,7 @@ public class GameWorld {
     private final IntMap<Enemy> replicaRobots = new IntMap<>();
     private EnemyWorldState replicaState; // null while this world runs its own robots
     private final ArrayList<Hero> heroes = new ArrayList<>();
+    private final ArrayList<Hero> seenHeroes = new ArrayList<>(); // the heroes robots can see: all but the invisible (the invis cheat)
     private final Texture pixelTexture; // one white pixel, stretched and tinted to draw the bars
     private final DetectionZone detectionZone;
     private final BossRoster bosses;
@@ -252,7 +262,7 @@ public class GameWorld {
         if (hasEnemy(enemy.getId())) return -1;
         EnemyAI ai = new EnemyAI(enemy, tileMap, this);
         enemies.add(ai);
-        Hero nearest = nearestHero(enemy.getX(), enemy.getY());
+        Hero nearest = nearestSeenHero(enemy.getX(), enemy.getY());
         if (nearest != null) ai.alertAt(nearest.getX(), nearest.getY());
         return enemy.getId();
     }
@@ -299,6 +309,8 @@ public class GameWorld {
         meleeHits.clear();
         // Shots from the previous encounter must not hit anyone in the new one.
         projectiles.clear();
+        // The host's list arrives with its first update. When the host is gone, what it last sent stays.
+        if (enabled) droppedWeapons.clear();
     }
 
     public EnemyWorldState captureEnemyState() {
@@ -325,6 +337,17 @@ public class GameWorld {
         }
         state.shots = shots.toArray(new EnemyWorldState.Shot[0]);
         bosses.capture(state);
+        state.weapons = new EnemyWorldState.FloorWeapon[droppedWeapons.size()];
+        for (int i = 0; i < state.weapons.length; i++) {
+            DroppedWeapon dropped = droppedWeapons.get(i);
+            EnemyWorldState.FloorWeapon weapon = new EnemyWorldState.FloorWeapon();
+            weapon.id = dropped.id;
+            weapon.weapon = dropped.weapon;
+            weapon.x = dropped.x;
+            weapon.y = dropped.y;
+            weapon.rotation = dropped.rotation;
+            state.weapons[i] = weapon;
+        }
         return state;
     }
 
@@ -348,6 +371,11 @@ public class GameWorld {
         // Only IDs in this update are drawn or hit. A missing robot has died on the host.
         replicaState = state;
         bosses.apply(state);
+        droppedWeapons.clear();
+        for (EnemyWorldState.FloorWeapon weapon : state.weapons) {
+            droppedWeapons.add(new DroppedWeapon(weapon.id, weapon.weapon, weapon.x, weapon.y, weapon.rotation));
+            nextWeaponId = Math.max(nextWeaponId, weapon.id + 1);
+        }
     }
 
     /** Fires a robot's shot from the floor spot (x, y) toward `rotation` degrees. It hits heroes, not robots. */
@@ -376,6 +404,56 @@ public class GameWorld {
         return nearest;
     }
 
+    /** The nearest hero that robots and bosses can see, or null if there is none. */
+    public Hero nearestSeenHero(float x, float y) {
+        Hero nearest = null;
+        for (Hero hero : heroes) {
+            if (hero.isHidden()) continue;
+            if (nearest == null || Math.hypot(hero.getX() - x, hero.getY() - y) < Math.hypot(nearest.getX() - x, nearest.getY() - y)) {
+                nearest = hero;
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * The clear cheat: destroys every robot.
+     */
+    public int destroyAllEnemies() {
+        if (replicaState != null) return 0;
+        int destroyed = enemies.size();
+        for (EnemyAI ai : enemies) {
+            playEffect(EffectType.BLAST, ai.getEnemy().getX(), ai.getEnemy().getY() + Enemy.CHEST_HEIGHT, 0f);
+        }
+        enemies.clear();
+        return destroyed;
+    }
+
+    public void drawPaths(SpriteBatch batch, HudArt art, float x, float y, float reachX, float reachY) {
+        if (replicaState != null) return;
+        ArrayList<RouteWalker> bySearchTime = new ArrayList<>(enemies);
+        for (int stage = 0; stage < tileMap.getBossSpawns().size(); stage++) {
+            if (bosses.getBoss(stage) != null) bySearchTime.add(bosses.getBoss(stage));
+        }
+        bySearchTime.removeIf(walker -> walker.getPath().isEmpty());
+        bySearchTime.sort((a, b) -> Long.compare(a.getSearchTime(), b.getSearchTime()));
+        HashMap<GridPoint2, Integer> costs = new HashMap<>();
+        for (RouteWalker walker : bySearchTime) {
+            costs.putAll(walker.getSearchCosts());
+            for (GridPoint2 tile : walker.getPath()) {
+                art.box(batch, tile.x * TileMap.TILE_SIZE + PATH_INSET, tile.y * TileMap.TILE_SIZE + PATH_INSET,
+                        TileMap.TILE_SIZE - 2 * PATH_INSET, TileMap.TILE_SIZE - 2 * PATH_INSET, PATH_COLOR);
+            }
+        }
+        for (GridPoint2 tile : costs.keySet()) {
+            float middleX = (tile.x + 0.5f) * TileMap.TILE_SIZE;
+            float middleY = (tile.y + 0.5f) * TileMap.TILE_SIZE;
+            if (Math.abs(middleX - x) > reachX || Math.abs(middleY - y) > reachY) continue;
+            String cost = Integer.toString(costs.get(tile));
+            art.text(batch, cost, Math.round(middleX - art.width(cost) / 2f), middleY + HudArt.CAP_HEIGHT / 2f, HudArt.TEXT);
+        }
+    }
+
     /**
      * Damages a robot with a blow or shot that came from (fromX, fromY), which knocks it back.
      * If it survives it goes after whoever is nearest; if not it is taken off the map with a
@@ -388,7 +466,7 @@ public class GameWorld {
             return true;
         }
         ai.stagger();
-        Hero nearest = nearestHero(enemy.getX(), enemy.getY());
+        Hero nearest = nearestSeenHero(enemy.getX(), enemy.getY());
         if (nearest != null) ai.alertAt(nearest.getX(), nearest.getY());
         return false;
     }
@@ -423,14 +501,52 @@ public class GameWorld {
         }
     }
 
-    /** Leaves a weapon on the floor at (x, y), pointing rotation degrees (0 = right, counterclockwise). */
+    /**
+     * Leaves a weapon on the floor at (x, y), pointing rotation degrees (0 = right, counterclockwise).
+     * For a joined player it is the host that does this, so it shows up with the host's next update.
+     */
     public void dropWeapon(Weapon weapon, float x, float y, float rotation) {
-        droppedWeapons.add(new DroppedWeapon(weapon, x, y, rotation));
+        if (replicaState != null) {
+            weaponRequests.accept(WeaponMessage.drop(weapon, x, y, rotation));
+            return;
+        }
+        droppedWeapons.add(new DroppedWeapon(nextWeaponId++, weapon, x, y, rotation));
+    }
+
+    public void setWeaponRequests(Consumer<WeaponMessage> requests) {
+        weaponRequests = requests;
+    }
+
+    /**
+     * On the host: carries out what a joined player asked about a floor weapon. Returns the weapon
+     * that is now theirs, or null if there is nothing to give (it was a drop, or the weapon is gone).
+     */
+    public Weapon answerWeaponRequest(WeaponMessage request) {
+        if (request.kind == WeaponMessage.Kind.DROP) {
+            boolean onMap = request.x >= 0f && request.x < tileMap.getWidth() && request.y >= 0f && request.y < tileMap.getHeight();
+            if (onMap) dropWeapon(request.weapon, request.x, request.y, request.rotation);
+            return null;
+        }
+        for (DroppedWeapon dropped : droppedWeapons) {
+            if (dropped.id != request.id) continue;
+            droppedWeapons.remove(dropped);
+            return dropped.weapon;
+        }
+        return null;
+    }
+
+    /** Whether a dropped weapon already lies within range of (x, y). */
+    public boolean hasWeaponNear(float x, float y, float range) {
+        for (DroppedWeapon dropped : droppedWeapons) {
+            if (Math.hypot(dropped.x - x, dropped.y - y) < range) return true;
+        }
+        return false;
     }
 
     /**
      * Takes the nearest dropped weapon within range of (x, y) off the floor and returns it,
-     * or returns null if there is none.
+     * or returns null if there is none. For a joined player it returns null too and asks the host,
+     * whose answer comes a moment later (GameScreen).
      */
     public Weapon takeNearestWeapon(float x, float y, float range) {
         DroppedWeapon nearest = null;
@@ -443,6 +559,10 @@ public class GameWorld {
             }
         }
         if (nearest == null) return null;
+        if (replicaState != null) {
+            weaponRequests.accept(WeaponMessage.take(nearest.id));
+            return null;
+        }
         droppedWeapons.remove(nearest);
         return nearest.weapon;
     }
@@ -537,10 +657,14 @@ public class GameWorld {
         meleeHits.clear();
 
         detectionZone.clear();
+        seenHeroes.clear();
+        for (Hero hero : heroes) {
+            if (!hero.isHidden()) seenHeroes.add(hero);
+        }
         for (EnemyAI ai : enemies) {
             Enemy enemy = ai.getEnemy();
             enemy.update(deltaSeconds);
-            ai.update(deltaSeconds, heroes);
+            ai.update(deltaSeconds, seenHeroes);
             if (ai.isZoneShown()) detectionZone.add(enemy.getX(), enemy.getY(), enemy.getLookAngle(), ai.isNoticing());
         }
         // Robots that end up standing on each other ease apart.

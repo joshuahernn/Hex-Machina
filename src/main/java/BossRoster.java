@@ -59,6 +59,7 @@ public class BossRoster {
     private final ArrayList<Boss> bosses = new ArrayList<>(); // the fights this computer runs
     private final ArrayList<BossState.Key> keys = new ArrayList<>();
     private final ArrayList<PendingBlast> blasts = new ArrayList<>();
+    private final ArrayList<Hero> seenHeroes = new ArrayList<>(); // the heroes a boss can see: all but the invisible (the invis cheat)
     // what the host last sent, while this computer only draws the fights
     private boolean replica;
     private final IntMap<Boss> replicaBosses = new IntMap<>();
@@ -108,6 +109,26 @@ public class BossRoster {
         return null;
     }
 
+    /** Where boss `stage` (0 is the first) stood at the start, whether or not it is still there. */
+    public GridPoint2 getSpawn(int stage) {
+        return spawns.get(stage);
+    }
+
+    /** The boss the party is fighting (one that is awake), or else the next one they will reach; null if none is left. */
+    public Boss nextBoss() {
+        Boss next = null;
+        for (Boss boss : shown()) {
+            if (boss.isAwake()) return boss;
+            if (next == null || boss.id < next.id) next = boss;
+        }
+        return next;
+    }
+
+    /** The killboss cheat: the boss is destroyed at the next update, and drops its key as if it had been beaten. */
+    public void defeat(Boss boss) {
+        if (!replica) boss.takeDamage(boss.getHealth());
+    }
+
     /**
      * Call once a frame on the computer that runs the fights
      */
@@ -121,13 +142,17 @@ public class BossRoster {
                 boss.takeDamage(hit.damage);
             }
         }
+        seenHeroes.clear();
+        for (Hero hero : heroes) {
+            if (!hero.isHidden()) seenHeroes.add(hero);
+        }
         for (Iterator<Boss> it = bosses.iterator(); it.hasNext(); ) {
             Boss boss = it.next();
             if (boss.getHealth() <= 0f) {
                 destroyed(boss);
                 it.remove();
             } else {
-                boss.update(deltaSeconds, heroes);
+                boss.update(deltaSeconds, seenHeroes);
             }
         }
         for (Iterator<BossState.Key> it = keys.iterator(); it.hasNext(); ) {

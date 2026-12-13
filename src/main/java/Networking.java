@@ -26,6 +26,9 @@ public class Networking {
     // Player positions and attacks are plain JSON. An enemy message carries a complete host snapshot.
     private static final String ENEMY_MESSAGE = "enemies ";
     private static final String HERO_HIT_MESSAGE = "heroHit ";
+    private static final String CHEAT_MESSAGE = "cheat "; // a world cheat the joining player typed, for the host to carry out
+    private static final int MAX_CHEAT_LENGTH = 64;
+    private static final String WEAPON_MESSAGE = "weapon "; // picking up and dropping floor weapons: see WeaponMessage
 
     private Socket socket;
     private ServerSocket server;
@@ -34,6 +37,8 @@ public class Networking {
     private String pendingEnemyMessage;
     private EnemyWorldState receivedEnemyState;
     private final ArrayBlockingQueue<HeroHit> heroHits = new ArrayBlockingQueue<>(MAX_PENDING_MESSAGES);
+    private final ArrayBlockingQueue<String> cheats = new ArrayBlockingQueue<>(MAX_PENDING_MESSAGES);
+    private final ArrayBlockingQueue<WeaponMessage> weaponMessages = new ArrayBlockingQueue<>(MAX_PENDING_MESSAGES);
     private final Json hostWriter = new Json(JsonWriter.OutputType.json);
     private Thread writerThread;
     private int localPlayerId;
@@ -144,6 +149,16 @@ public class Networking {
                         EnemyWorldState state = json.fromJson(EnemyWorldState.class, message.substring(ENEMY_MESSAGE.length()));
                         receiveEnemyState(connection, state);
                     }
+                    continue;
+                }
+                if (message.startsWith(CHEAT_MESSAGE)) {
+                    if (playerId == HOST_PLAYER_ID) {
+                        receiveCheat(connection, message.substring(CHEAT_MESSAGE.length()));
+                    }
+                    continue;
+                }
+                if (message.startsWith(WEAPON_MESSAGE)) {
+                    receiveWeapon(connection, json.fromJson(WeaponMessage.class, message.substring(WEAPON_MESSAGE.length())));
                     continue;
                 }
                 if (message.startsWith(HERO_HIT_MESSAGE)) {
@@ -264,6 +279,34 @@ public class Networking {
 
     public synchronized HeroHit pollHeroHit() {
         return heroHits.poll();
+    }
+
+    public synchronized void sendCheat(String line) {
+        if (localPlayerId == CLIENT_PLAYER_ID && line.length() <= MAX_CHEAT_LENGTH) queueReliableMessage(CHEAT_MESSAGE + line);
+    }
+
+    private synchronized void receiveCheat(Socket connection, String line) {
+        if (socket != connection || line.isEmpty() || line.length() > MAX_CHEAT_LENGTH) return;
+        cheats.offer(line);
+    }
+
+    /** The next cheat a joined player sent, or null if there is none. */
+    public synchronized String pollCheat() {
+        return cheats.poll();
+    }
+
+    public synchronized void sendWeapon(WeaponMessage message) {
+        if (localPlayerId != 0) queueReliableMessage(WEAPON_MESSAGE + hostWriter.toJson(message));
+    }
+
+    private synchronized void receiveWeapon(Socket connection, WeaponMessage message) {
+        if (socket != connection || message == null || !message.isValid() || !message.isFor(localPlayerId)) return;
+        if (!weaponMessages.offer(message)) disconnected(connection);
+    }
+
+    /** The next thing the other player's computer said about a floor weapon, or null if there is none. */
+    public synchronized WeaponMessage pollWeapon() {
+        return weaponMessages.poll();
     }
 
     private synchronized void queueMessage(String message, boolean attack) {
@@ -409,6 +452,8 @@ public class Networking {
         pendingEnemyMessage = null;
         receivedEnemyState = null;
         heroHits.clear();
+        cheats.clear();
+        weaponMessages.clear();
         remoteHistory.clear();
         localPlayerId = 0;
 

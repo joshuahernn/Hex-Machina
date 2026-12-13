@@ -538,6 +538,7 @@ public class Hero {
             dropY = feetY;
         }
         world.dropWeapon(weapon, dropX, dropY, aimAngle);
+        if (weapon.type == WeaponType.MELEE) SoundCue.DROP_A_BLADE.playAt(dropX, dropY);
         equip(null);
     }
 
@@ -551,6 +552,9 @@ public class Hero {
     public void swapWeapon(Weapon newWeapon) {
         dropWeapon();
         equip(newWeapon);
+        if (newWeapon == null) return;
+        if (newWeapon.type == WeaponType.MELEE) SoundCue.BLADE_EQUIP.play();
+        else SoundCue.PICK_UP_GEAR.play();
     }
 
     /** Seconds the current swing lasts, wind-up to recovery. */
@@ -573,7 +577,7 @@ public class Hero {
         // The slash is drawn cutting downward when it points right; aiming left it is mirrored to match the blade.
         world.playEffect(slash, handX, handY, slash.turnsWithAim() ? aimAngle : 0f, farSide, mirrored);
         world.addMeleeHit(x + MathUtils.cosDeg(aimAngle) * MELEE_REACH, y + MathUtils.sinDeg(aimAngle) * MELEE_REACH,
-                heavy ? HEAVY_MELEE_RADIUS : MELEE_RADIUS, damage);
+                heavy ? HEAVY_MELEE_RADIUS : MELEE_RADIUS, damage, SoundCue.HIT_ON_METAL);
     }
 
     /** Attacks toward the mouse: a punch, a swing, an arrow, or a bolt, depending on what is in hand. */
@@ -590,7 +594,7 @@ public class Hero {
             // The burst goes where the fist ends up, just beyond it.
             fistAt((heavy ? HEAVY_FIST_REACH : LIGHT_FIST_REACH) + PUNCH_EFFECT_AHEAD, FIST_EXTEND_RAISE);
             world.playEffect(punch, rightHand.x, rightHand.y, punch.turnsWithAim() ? aimAngle : 0f);
-            world.addMeleeHit(hitX, hitY - AIM_HEIGHT, PUNCH_RADIUS, damage);
+            world.addMeleeHit(hitX, hitY - AIM_HEIGHT, PUNCH_RADIUS, damage, SoundCue.UNARMED_HIT);
             punchTimer = PUNCH_TIME;
             punchHeavy = heavy;
             float back = fistDrawnBack();
@@ -640,8 +644,27 @@ public class Hero {
         return MathUtils.lerp(light, 1f, easeInOut(heavy));
     }
 
+    private void playWeaponSound(boolean heavy) {
+        SoundCue cue = switch (weapon) {
+            case IRON_SWORD -> SoundCue.IRON_SWORD;
+            case HEX_BLADE -> SoundCue.HEX_BLADE;
+            case MACHINA_BLADE -> SoundCue.MACHINA_BLADE;
+            case SHORT_BOW -> SoundCue.SHORT_BOW;
+            case HEX_BOW -> SoundCue.HEX_BOW;
+            case MACHINA_BOW -> SoundCue.MACHINA_BOW;
+            case OAK_STAFF -> heavy ? SoundCue.OAK_STAFF_HEAVY : SoundCue.OAK_STAFF;
+            case HEX_STAFF -> SoundCue.HEX_STAFF;
+            case MACHINA_STAFF -> SoundCue.MACHINA_STAFF;
+        };
+        if (weapon.type == WeaponType.RANGED && weapon != Weapon.SHORT_BOW) {
+            SoundCue.SHORT_BOW.playAt(x, y, 0.7f);
+        }
+        cue.playAt(x, y);
+    }
+
     /** Sends an arrow or a bolt off toward the mouse. */
     private void shoot(boolean heavy) {
+        playWeaponSound(heavy);
         if (weapon.type == WeaponType.MAGIC) castTilt = heavy ? 1f : staffCharged();
         float damage = getAttackDamage() * (heavy ? HEAVY_DAMAGE_FACTOR : 1f);
         float speed = (weapon.type == WeaponType.RANGED ? ARROW_SPEED : BOLT_SPEED) * (heavy ? HEAVY_SPEED_FACTOR : 1f);
@@ -671,6 +694,32 @@ public class Hero {
                 (float) Math.hypot(mouse.x - startX, mouse.y - GameWorld.FLIGHT_HEIGHT - startY));
     }
 
+    private void updateStance(String direction, boolean raised) {
+        if (heroClass == HeroClass.KNIGHT && ((raised && !blocking) || (moving && !direction.equals(facing)))) {
+            SoundCue.ARMOR_MOVEMENT.playAt(x, y);
+        }
+        facing = direction;
+        blocking = raised;
+    }
+
+    private void updateWalk(boolean walking, float walkTime) {
+        // The feet land twice per walk cycle, even when charging slows the animation down.
+        float stepsPerSecond = WALK_FPS * 2f / WALK_BOB.length;
+        int previousStep = (int) (animationTime * stepsPerSecond);
+        int nextStep = (int) (walkTime * stepsPerSecond);
+        if (walking && (!moving || nextStep > previousStep)) {
+            SoundCue.STONE_FOOTSTEPS.playAt(x, y, isLocalPlayer() ? 1f : 0.5f);
+        }
+        if (walking && !moving && heroClass == HeroClass.KNIGHT) SoundCue.ARMOR_MOVEMENT.playAt(x, y);
+        moving = walking;
+        animationTime = walkTime;
+    }
+
+    private void stopChargeSounds() {
+        SoundCue.CHARGE_BUILDING.stop();
+        SoundCue.BOW_DRAW.stop();
+    }
+
     public void update(float deltaSeconds, OrthographicCamera camera) {
         // Being shoved by a hit: on top of the hero's own movement, and stopped by walls.
         if (knockbackX != 0f || knockbackY != 0f) {
@@ -688,25 +737,37 @@ public class Hero {
         camera.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY(), 0));
         float aimX = mouse.x - x;
         float aimY = mouse.y - (y + AIM_HEIGHT);
+        String direction = facing;
         if (aimX != 0 || aimY != 0) {
             aimAngle = MathUtils.atan2(aimY, aimX) * MathUtils.radiansToDegrees;
             // 360 / 8 = 45 degrees per facing, each reaching 22.5 degrees either side of its center.
-            facing = FACING_BY_ANGLE[Math.floorMod(Math.round(aimAngle / 45f), 8)];
+            direction = FACING_BY_ANGLE[Math.floorMod(Math.round(aimAngle / 45f), 8)];
         }
 
         // right click: raise the shield
-        blocking = offHandShown() && !controlsLocked && Gdx.input.isButtonPressed(Input.Buttons.RIGHT);
+        updateStance(direction, offHandShown() && !controlsLocked && Gdx.input.isButtonPressed(Input.Buttons.RIGHT));
 
         // left click: tap for a light attack, hold and release for a heavy one
         advanceAttacks(deltaSeconds, true);
         boolean attackHeld = !controlsLocked && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
+        if (charging && (blocking || !attackHeld) && chargeTime >= CHARGE_SHOWN_AFTER && chargeTime < HEAVY_CHARGE_TIME) {
+            stopChargeSounds();
+        }
         if (blocking) {
             charging = false;
         } else if (!charging && attackHeld && cooldown == 0f) {
             charging = true;
             chargeTime = 0f;
         } else if (charging && attackHeld) {
+            float previousTime = chargeTime;
             chargeTime += deltaSeconds;
+            if (previousTime < HEAVY_CHARGE_TIME && chargeTime >= HEAVY_CHARGE_TIME) {
+                stopChargeSounds();
+                SoundCue.FULLY_CHARGED.play();
+            } else if (previousTime < CHARGE_SHOWN_AFTER && chargeTime >= CHARGE_SHOWN_AFTER) {
+                SoundCue.CHARGE_BUILDING.play();
+                if (weapon != null && weapon.type == WeaponType.RANGED) SoundCue.BOW_DRAW.play();
+            }
         } else if (charging) {
             charging = false;
             boolean heavy = chargeTime >= HEAVY_CHARGE_TIME;
@@ -730,9 +791,9 @@ public class Hero {
         if (!blockedAt(x, nextY)) y = nextY;
 
         // The walk cycle plays while the hero is actually getting somewhere, and restarts when they stop.
-        moving = x != startX || y != startY;
+        boolean walking = x != startX || y != startY;
         // The legs keep pace with the ground covered: a slowed hero takes slower steps.
-        animationTime = moving ? animationTime + deltaSeconds * getSpeed() / SPEED : 0f;
+        updateWalk(walking, walking ? animationTime + deltaSeconds * getSpeed() / SPEED : 0f);
     }
 
     public HeroClass getHeroClass() {
@@ -776,12 +837,18 @@ public class Hero {
         hitListener = listener;
     }
 
+    private boolean isLocalPlayer() {
+        // Only remote heroes forward their hits to another computer.
+        return hitListener == null;
+    }
+
     public void applyHit(HeroHit hit) {
         // A shove that eases off like this covers its starting speed times KNOCKBACK_EASE in all.
         float shove = MathUtils.clamp(hit.damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MIN, KNOCKBACK_MAX) * (hit.blocked ? BLOCKED_KNOCKBACK : 1f);
         knockbackX = -MathUtils.cosDeg(hit.direction) * shove / KNOCKBACK_EASE;
         knockbackY = -MathUtils.sinDeg(hit.direction) * shove / KNOCKBACK_EASE;
         if (hit.blocked) {
+            SoundCue.KITE_SHIELD_BLOCK.playAt(x, y);
             world.playEffect(EffectType.SPARK_STEEL, x, y + AIM_HEIGHT, hit.direction + 180f);
             return;
         }
@@ -792,6 +859,9 @@ public class Hero {
             x = spawnX;
             y = spawnY;
             knockbackX = knockbackY = 0f;
+            if (isLocalPlayer()) SoundCue.RESPAWN.play();
+        } else if (isLocalPlayer() && !invulnerable && hit.damage > 0f) {
+            SoundCue.TAKING_DAMAGE.play();
         }
     }
 
@@ -858,7 +928,17 @@ public class Hero {
         lungeTimer = Math.max(0f, lungeTimer - deltaSeconds);
         punchTimer = Math.max(0f, punchTimer - deltaSeconds);
         if (swingTime >= 0f) {
+            float previousTime = swingTime;
             swingTime += deltaSeconds;
+            // A heavy swing has a single hit event but two or three visible cuts.
+            for (int cut = swingCount - 1; cut >= 0; cut--) {
+                float start = swingWindup + (cut == 0 ? 0f : (cut + SWING_LIFT) * SWING_TIME);
+                if (previousTime < start && swingTime >= start) {
+                    if (cut == swingCount - 1) playWeaponSound(swingHeavy);
+                    else SoundCue.QUICK_SWING.playAt(x, y);
+                    break;
+                }
+            }
             if (localPlayer && !swingLanded && swingTime >= swingWindup) {
                 reportAttack(AttackEvent.Kind.MELEE_HIT, swingHeavy);
                 landSwing(swingHeavy, swingSide < 0f);
@@ -953,18 +1033,15 @@ public class Hero {
         }
         x = state.x;
         y = state.y;
-        facing = state.facing;
-        if (!facingIndex.containsKey(facing)) facing = "s";
+        updateStance(facingIndex.containsKey(state.facing) ? state.facing : "s", state.blocking);
         if (state.aimAngle == null) {
             aimAngle = FACING_ANGLE[facingIndex.get(facing)];
         } else {
             aimAngle = state.aimAngle;
         }
-        moving = state.moving;
-        animationTime = state.walkTime;
+        updateWalk(state.moving, state.walkTime);
         charging = state.charging;
         chargeTime = state.chargeTime;
-        blocking = state.blocking;
         health = state.health;
         hidden = state.hidden;
         oneHitKills = state.oneHitKills;
@@ -1481,6 +1558,7 @@ public class Hero {
     }
 
     public void dispose() {
+        if (isLocalPlayer() && charging) stopChargeSounds();
         texture.dispose();
         walkTexture.dispose();
         fistTexture.dispose();

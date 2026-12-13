@@ -129,6 +129,19 @@ public class BossRoster {
         if (!replica) boss.takeDamage(boss.getHealth());
     }
 
+    /** Guests can hear a hit without changing the boss's health. */
+    public boolean touchesBoss(GameWorld.MeleeHit hit, Hero striker) {
+        for (Boss boss : shown()) {
+            if (touchesBoss(boss, hit, striker)) return true;
+        }
+        return false;
+    }
+
+    private boolean touchesBoss(Boss boss, GameWorld.MeleeHit hit, Hero striker) {
+        if (Math.hypot(boss.getX() - hit.x, boss.getY() - hit.y) > Boss.HIT_RADIUS + hit.radius) return false;
+        return striker == null || tileMap.hasClearLine(striker.getX(), striker.getY(), boss.getX(), boss.getY());
+    }
+
     /**
      * Call once a frame on the computer that runs the fights
      */
@@ -137,8 +150,8 @@ public class BossRoster {
             // a blow comes from the hero nearest to where it landed, and does not reach through a wall
             Hero striker = world.nearestHero(hit.x, hit.y);
             for (Boss boss : bosses) {
-                if (Math.hypot(boss.getX() - hit.x, boss.getY() - hit.y) > Boss.HIT_RADIUS + hit.radius) continue;
-                if (striker != null && !tileMap.hasClearLine(striker.getX(), striker.getY(), boss.getX(), boss.getY())) continue;
+                if (!touchesBoss(boss, hit, striker)) continue;
+                hit.impact.playAt(hit.x, hit.y);
                 boss.takeDamage(hit.damage);
             }
         }
@@ -162,6 +175,7 @@ public class BossRoster {
             for (Hero hero : heroes) {
                 if (Math.hypot(hero.getX() - key.x, hero.getY() - key.y) > KEY_PICKUP_RANGE) continue;
                 if (key.gate < tileMap.getGates().size()) tileMap.openGate(tileMap.getGates().get(key.gate));
+                SoundCue.BOSS_KEY.play();
                 world.playEffect(EffectType.READY_EMBER, key.x, key.y + GameWorld.FLIGHT_HEIGHT, 0f);
                 it.remove();
                 break;
@@ -182,9 +196,10 @@ public class BossRoster {
         }
     }
 
-    /** Call once a frame on every computer: plays out the blasts of bosses that were destroyed. */
+    /** Call once a frame on every computer for the boss sounds and destruction effects. */
     public void updateEffects(float deltaSeconds) {
         time += deltaSeconds;
+        for (Boss boss : shown()) boss.updateSounds();
         for (Iterator<PendingBlast> it = blasts.iterator(); it.hasNext(); ) {
             PendingBlast blast = it.next();
             blast.delay -= deltaSeconds;
@@ -268,6 +283,14 @@ public class BossRoster {
         for (Boss gone : before) {
             scatterBlasts(gone.getX(), gone.getY());
             replicaBosses.remove(gone.id);
+        }
+        // A key leaving the floor means someone in the party collected it.
+        for (BossState.Key key : replicaKeys) {
+            boolean onFloor = false;
+            for (BossState.Key next : state.keys) {
+                if (next.gate == key.gate) onFloor = true;
+            }
+            if (!onFloor) SoundCue.BOSS_KEY.play();
         }
         replicaKeys = state.keys;
         int open = 0;

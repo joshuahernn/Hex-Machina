@@ -124,6 +124,8 @@ public abstract class Boss implements RouteWalker {
     private float hurtTimer;
     private boolean moving;
     private float walkTime;
+    private int lastStride = -1;
+    private int lastWarning = WARNING_NONE;
     private int pose = NO_POSE;
     private boolean awake;
     private int phase;
@@ -474,6 +476,19 @@ public abstract class Boss implements RouteWalker {
         spots = state.spots;
         orbs = state.orbs;
         setPose(Math.min(state.pose, art.attackFrames[0].length - 1));
+    }
+
+    void updateSounds() {
+        if (warningKind != lastWarning && warningKind != WARNING_NONE && warningKind != WARNING_BEAM) {
+            SoundCue.BOSS_WARNING.playAt(x, y);
+        }
+        lastWarning = warningKind;
+        if (type == BossType.WARDEN && moving) {
+            // Two footsteps per six-frame walk cycle.
+            int stride = (int) (walkTime * WALK_FPS) / 3;
+            if (stride != lastStride) SoundCue.WARDEN_STRIDE.playAt(x, y);
+            lastStride = stride;
+        }
     }
 
     public void draw(SpriteBatch batch) {

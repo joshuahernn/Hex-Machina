@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntMap;
+import com.badlogic.gdx.utils.IntSet;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -125,12 +126,14 @@ public class GameWorld {
         public final float y;
         public final float radius;
         public final float damage;
+        public final SoundCue impact;
 
-        MeleeHit(float x, float y, float radius, float damage) {
+        MeleeHit(float x, float y, float radius, float damage, SoundCue impact) {
             this.x = x;
             this.y = y;
             this.radius = radius;
             this.damage = damage;
+            this.impact = impact;
         }
     }
 
@@ -182,6 +185,7 @@ public class GameWorld {
     private final EnumMap<EnemyType, Enemy.Art> enemyArt = new EnumMap<>(EnemyType.class);
     private final ArrayList<EnemyAI> enemies = new ArrayList<>();
     private final IntMap<Enemy> replicaRobots = new IntMap<>();
+    private final IntSet liveRobotIds = new IntSet();
     private EnemyWorldState replicaState; // null while this world runs its own robots
     private final ArrayList<Hero> heroes = new ArrayList<>();
     private final ArrayList<Hero> seenHeroes = new ArrayList<>(); // the heroes robots can see: all but the invisible (the invis cheat)
@@ -358,7 +362,9 @@ public class GameWorld {
             if (robot.id >= cols * tileMap.getRows()) return;
         }
         detectionZone.clear();
+        liveRobotIds.clear();
         for (EnemyWorldState.Robot robot : state.robots) {
+            liveRobotIds.add(robot.id);
             Enemy enemy = replicaRobots.get(robot.id);
             if (enemy == null || enemy.type != robot.type) {
                 GridPoint2 spawn = new GridPoint2(robot.id % cols, robot.id / cols);
@@ -369,6 +375,12 @@ public class GameWorld {
             if (robot.zoneShown) detectionZone.add(robot.x, robot.y, robot.lookAngle, robot.noticing);
         }
         // Only IDs in this update are drawn or hit. A missing robot has died on the host.
+        for (EnemyWorldState.Robot previous : replicaState.robots) {
+            if (!liveRobotIds.contains(previous.id)) {
+                replicaRobots.remove(previous.id);
+                SoundCue.ROBOT_DEFEAT.playAt(previous.x, previous.y);
+            }
+        }
         replicaState = state;
         bosses.apply(state);
         droppedWeapons.clear();
@@ -423,6 +435,7 @@ public class GameWorld {
         if (replicaState != null) return 0;
         int destroyed = enemies.size();
         for (EnemyAI ai : enemies) {
+            SoundCue.ROBOT_DEFEAT.playAt(ai.getEnemy().getX(), ai.getEnemy().getY());
             playEffect(EffectType.BLAST, ai.getEnemy().getX(), ai.getEnemy().getY() + Enemy.CHEST_HEIGHT, 0f);
         }
         enemies.clear();
@@ -462,6 +475,7 @@ public class GameWorld {
     private boolean damageEnemy(EnemyAI ai, float damage, float fromX, float fromY) {
         Enemy enemy = ai.getEnemy();
         if (enemy.takeDamage(damage, fromX, fromY)) {
+            SoundCue.ROBOT_DEFEAT.playAt(enemy.getX(), enemy.getY());
             playEffect(EffectType.BLAST, enemy.getX(), enemy.getY() + Enemy.CHEST_HEIGHT, 0f);
             return true;
         }
@@ -558,7 +572,10 @@ public class GameWorld {
                 nearestDistance = distance;
             }
         }
-        if (nearest == null) return null;
+        if (nearest == null) {
+            tileMap.openChestNear(x, y);
+            return null;
+        }
         if (replicaState != null) {
             weaponRequests.accept(WeaponMessage.take(nearest.id));
             return null;
@@ -590,8 +607,8 @@ public class GameWorld {
     }
 
     /** Records where a melee blow landed this frame. */
-    public void addMeleeHit(float x, float y, float radius, float damage) {
-        if (replicaState == null) meleeHits.add(new MeleeHit(x, y, radius, damage));
+    public void addMeleeHit(float x, float y, float radius, float damage, SoundCue impact) {
+        meleeHits.add(new MeleeHit(x, y, radius, damage, impact));
     }
 
     /** The melee blows that landed since the last update. */
@@ -601,6 +618,8 @@ public class GameWorld {
 
     /** Call once a frame, before the heroes update. */
     public void update(float deltaSeconds) {
+        if (replicaState == null) bosses.update(deltaSeconds, heroes, meleeHits);
+        resolveMelee();
         if (replicaState == null) updateEnemies(deltaSeconds);
         bosses.updateEffects(deltaSeconds);
         updateEffectsAndProjectiles(deltaSeconds);
@@ -638,24 +657,29 @@ public class GameWorld {
         }
     }
 
-    private void updateEnemies(float deltaSeconds) {
-        bosses.update(deltaSeconds, heroes, meleeHits);
-        // The blows the heroes struck last frame land on the robots now.
+    // Guests check visible contact for sound only. The host still settles all damage.
+    private void resolveMelee() {
         for (MeleeHit hit : meleeHits) {
-            for (Iterator<EnemyAI> it = enemies.iterator(); it.hasNext(); ) {
-                EnemyAI ai = it.next();
-                if (Math.hypot(ai.getEnemy().getX() - hit.x, ai.getEnemy().getY() - hit.y) > Enemy.HIT_RADIUS + hit.radius) continue;
-                // A blow comes from whoever struck it: the hero nearest to where it landed.
-                Hero striker = nearestHero(hit.x, hit.y);
-                float fromX = striker == null ? hit.x : striker.getX();
-                float fromY = striker == null ? hit.y : striker.getY();
+            Hero striker = nearestHero(hit.x, hit.y);
+            float fromX = striker == null ? hit.x : striker.getX();
+            float fromY = striker == null ? hit.y : striker.getY();
+            if (replicaState != null && bosses.touchesBoss(hit, striker)) hit.impact.playAt(hit.x, hit.y);
+            for (int i = 0; i < getEnemyCount(); i++) {
+                Enemy enemy = visibleEnemy(i);
+                if (Math.hypot(enemy.getX() - hit.x, enemy.getY() - hit.y) > Enemy.HIT_RADIUS + hit.radius) continue;
                 // A blade does not reach through a wall: nothing on the far side of one is hit.
-                if (!tileMap.hasClearLine(fromX, fromY, ai.getEnemy().getX(), ai.getEnemy().getY())) continue;
-                if (damageEnemy(ai, hit.damage, fromX, fromY)) it.remove();
+                if (!tileMap.hasClearLine(fromX, fromY, enemy.getX(), enemy.getY())) continue;
+                hit.impact.playAt(hit.x, hit.y);
+                if (replicaState == null && damageEnemy(enemies.get(i), hit.damage, fromX, fromY)) {
+                    enemies.remove(i);
+                    i--;
+                }
             }
         }
         meleeHits.clear();
+    }
 
+    private void updateEnemies(float deltaSeconds) {
         detectionZone.clear();
         seenHeroes.clear();
         for (Hero hero : heroes) {
@@ -706,9 +730,14 @@ public class GameWorld {
                 float nextX = projectile.x + projectile.velocityX / speed * step;
                 float nextY = projectile.y + projectile.velocityY / speed * step;
                 if (tileMap.stopsShot(nextX, nextY, FLIGHT_HEIGHT)) {
+                    if (projectile.sprite.isArrow()) SoundCue.ARROW_IMPACT.playAt(nextX, nextY);
                     stopped = true;
                 } else {
                     boolean hit = hitTarget(projectile, nextX, nextY + projectile.height());
+                    if (hit && !projectile.hostile) {
+                        SoundCue impact = projectile.sprite.isArrow() ? SoundCue.ARROW_IMPACT : SoundCue.HIT_ON_METAL;
+                        impact.playAt(nextX, nextY);
+                    }
                     projectile.x = nextX;
                     projectile.y = nextY;
                     projectile.distanceLeft -= step;

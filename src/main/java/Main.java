@@ -21,7 +21,14 @@ public class Main extends Game {
 
     @Override
     public void create() {
+        SoundCue.loadAll();
         setScreen(new MenuScreen(this));
+    }
+
+    @Override
+    public void dispose() {
+        super.dispose();
+        SoundCue.disposeAll();
     }
 
     @Override

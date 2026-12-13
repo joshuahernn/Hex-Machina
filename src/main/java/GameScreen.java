@@ -67,6 +67,7 @@ public class GameScreen extends ScreenAdapter {
         boolean keysFree = !hud.blocksKeys();
         if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.setScreen(new MenuScreen(game));
+            SoundCue.MENU_SELECT.play();
             return;
         }
         if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.C)) controlsPanel.toggle();
@@ -85,6 +86,7 @@ public class GameScreen extends ScreenAdapter {
             Gdx.app.log("Networking", status);
         }
 
+        SoundCue.setListener(player.getX(), player.getY());
         ScreenUtils.clear(0.24f, 0.26f, 0.28f, 1);
         int playerId = networking.getLocalPlayerId();
         world.setEnemyReplica(playerId == Networking.CLIENT_PLAYER_ID);
@@ -191,6 +193,7 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        SoundCue.stopAll();
         networking.dispose();
         hud.dispose();
         statusPanels.dispose();

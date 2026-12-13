@@ -101,6 +101,7 @@ public class WardenBoss extends Boss {
     @Override
     protected void poseChanged(int before, int after) {
         if (after == POSE_SLAM_DOWN) {
+            SoundCue.WARDEN_SLAM.playAt(warningX, warningY);
             world.playEffect(EffectType.SHOCKWAVE, warningX, warningY, 0f, true);
             MapCamera.shakeAt(warningX, warningY, SLAM_SHAKE);
         } else if (after == POSE_REEL && (before == POSE_CHARGE_RUN_A || before == POSE_CHARGE_RUN_B)) {

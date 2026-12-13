@@ -28,6 +28,7 @@ public class MenuScreen extends ScreenAdapter {
     @Override
     public void render(float delta) {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+            SoundCue.MENU_SELECT.play();
             game.setScreen(new GameScreen(game, HeroClass.KNIGHT));
             return;
         }

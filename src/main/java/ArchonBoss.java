@@ -116,6 +116,7 @@ public class ArchonBoss extends Boss {
     @Override
     protected void poseChanged(int before, int after) {
         if (after == POSE_VANISH || before == POSE_VANISH) {
+            if (after == POSE_VANISH) SoundCue.ARCHON_TELEPORT.playAt(x, y);
             // a ring of light where it goes, and another where it comes back
             world.playEffect(EffectType.READY_MAGENTA, x, y + CAST_HEIGHT, 0f);
         } else if (after == POSE_RING_RELEASE) {

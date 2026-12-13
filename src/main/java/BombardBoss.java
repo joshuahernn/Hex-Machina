@@ -109,11 +109,19 @@ public class BombardBoss extends Boss {
     @Override
     protected void poseChanged(int before, int after) {
         if (before == POSE_VOLLEY_FIRE && after == NO_POSE) {
-            // the volley has come down: a blast on every spot
+            // All the rockets land together. Only play the closest blast on each computer.
+            int nearest = -1;
+            float closest = Float.MAX_VALUE;
             for (int i = 0; i + 1 < spots.length; i += 2) {
+                float distance = SoundCue.distanceSquared(spots[i], spots[i + 1]);
+                if (distance < closest) {
+                    nearest = i;
+                    closest = distance;
+                }
                 world.playEffect(EffectType.BLAST, spots[i], spots[i + 1] + GameWorld.FLIGHT_HEIGHT / 2f, 0f);
                 MapCamera.shakeAt(spots[i], spots[i + 1], VOLLEY_SHAKE);
             }
+            if (nearest >= 0) SoundCue.BOMBARD_VOLLEY.playAt(spots[nearest], spots[nearest + 1]);
         } else if (after == POSE_SUMMON) {
             world.playEffect(EffectType.READY_RED, x, y + BODY_HEIGHT, 0f);
         } else if (before == POSE_SUMMON && after == NO_POSE) {

@@ -156,7 +156,7 @@ public class Enemy {
         awareness = state.awareness;
         moving = state.moving;
         walkTime = state.walkTime;
-        attackFrame = state.attackFrame;
+        setAttackFrame(state.attackFrame);
     }
 
     /** Call once a frame, before the robot's AI: runs its timers and refills its shield. */
@@ -246,7 +246,16 @@ public class Enemy {
 
     /** One of WINDUP_START, WINDUP_HELD, STRIKE, RECOVER, or NOT_ATTACKING. */
     public void setAttackFrame(int frame) {
+        // Both AI updates and host snapshots can hold the same frame for several ticks.
+        if (frame == attackFrame) return;
+        if (type == EnemyType.CASTER && attackFrame == NOT_ATTACKING && (frame == WINDUP_START || frame == WINDUP_HELD)) {
+            SoundCue.CASTER.playAt(x, y);
+        }
         attackFrame = frame;
+        if (frame == STRIKE) {
+            if (type == EnemyType.LANCER) SoundCue.LANCER.playAt(x, y);
+            if (type == EnemyType.GUNNER) SoundCue.GUNNER.playAt(x, y);
+        }
     }
 
     public void setAwareness(float awareness) {

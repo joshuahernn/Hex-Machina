@@ -53,6 +53,7 @@ public class BossRoster {
 
     private final TileMap tileMap;
     private final GameWorld world;
+    private final ArenaMusic music = new ArenaMusic();
     private final EnumMap<BossType, Boss.Art> art = new EnumMap<>(BossType.class);
     private final Texture keyTexture;
     private final ArrayList<GridPoint2> spawns = new ArrayList<>();
@@ -199,7 +200,17 @@ public class BossRoster {
     /** Call once a frame on every computer for the boss sounds and destruction effects. */
     public void updateEffects(float deltaSeconds) {
         time += deltaSeconds;
-        for (Boss boss : shown()) boss.updateSounds();
+        BossType arena = null;
+        float intensity = 0f;
+        for (Boss boss : shown()) {
+            boss.updateSounds();
+            float nearby = boss.battleIntensity();
+            if (nearby > intensity) {
+                arena = boss.type;
+                intensity = nearby;
+            }
+        }
+        music.update(arena, intensity, deltaSeconds);
         for (Iterator<PendingBlast> it = blasts.iterator(); it.hasNext(); ) {
             PendingBlast blast = it.next();
             blast.delay -= deltaSeconds;
@@ -211,7 +222,7 @@ public class BossRoster {
 
     /** A boss has been destroyed: it goes up in a string of blasts and leaves its key on the floor. */
     private void destroyed(Boss boss) {
-        scatterBlasts(boss.getX(), boss.getY());
+        scatterBlasts(boss);
         BossState.Key key = new BossState.Key();
         key.x = boss.getX();
         key.y = boss.getY();
@@ -220,7 +231,9 @@ public class BossRoster {
         keys.add(key);
     }
 
-    private void scatterBlasts(float x, float y) {
+    private void scatterBlasts(Boss boss) {
+        boss.playDefeat();
+        float x = boss.getX(), y = boss.getY();
         for (int i = 0; i < DEATH_BLASTS; i++) {
             blasts.add(new PendingBlast(i * DEATH_BLAST_GAP,
                     x + MathUtils.random(-DEATH_BLAST_SPREAD, DEATH_BLAST_SPREAD),
@@ -281,7 +294,7 @@ public class BossRoster {
         }
         // A boss that is missing from the update was destroyed on the host.
         for (Boss gone : before) {
-            scatterBlasts(gone.getX(), gone.getY());
+            scatterBlasts(gone);
             replicaBosses.remove(gone.id);
         }
         // A key leaving the floor means someone in the party collected it.
@@ -340,6 +353,7 @@ public class BossRoster {
     }
 
     public void dispose() {
+        music.dispose();
         for (Boss.Art sheets : art.values()) sheets.dispose();
         keyTexture.dispose();
     }

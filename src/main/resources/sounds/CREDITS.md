@@ -1,6 +1,6 @@
 # Hex Machina sound effects
 
-The recordings below are from [Pixabay](https://pixabay.com/service/license-summary/). The game uses mono WAV edits with adjusted levels, fades and timing. Stone footsteps uses six separate steps. Torch ambience crossfades at the loop point.
+The first table lists recordings from [Pixabay](https://pixabay.com/service/license-summary/). The game uses mono WAV edits with adjusted levels, fades and timing. Stone footsteps uses six separate steps. Torch ambience crossfades at the loop point.
 
 | In game | Original sound | Creator and source |
 | --- | --- | --- |
@@ -35,6 +35,7 @@ The recordings below are from [Pixabay](https://pixabay.com/service/license-summ
 | Robot defeat | Iron Smash with Debris | [Soumages](https://pixabay.com/sound-effects/film-special-effects-iron-smash-with-debris-351841/) |
 | Warden stride | Heavy Walking Footsteps | [Universfield](https://pixabay.com/sound-effects/film-special-effects-heavy-walking-footsteps-352771/) |
 | Warden slam | Combat Impact | [Universfield](https://pixabay.com/sound-effects/film-special-effects-combat-impact-276688/) |
+| Warden wall crash | Boulder Impact | [DRAGON-STUDIO](https://pixabay.com/sound-effects/horror-boulder-impact-487673/) |
 | Bombard volley | Sci-Fi Explosion 09 | [DavidDumaisAudio](https://pixabay.com/sound-effects/film-special-effects-sci-fi-explosion-09-190268/) |
 | Archon teleport | Magic Teleport Whoosh | [Universfield](https://pixabay.com/sound-effects/film-special-effects-magic-teleport-whoosh-352764/) |
 | Boss warning | ALERT | [Liecio](https://pixabay.com/sound-effects/technology-alert-109578/) |
@@ -44,3 +45,17 @@ The recordings below are from [Pixabay](https://pixabay.com/service/license-summ
 | Torch ambience | Fire Burning | [DRAGON-STUDIO](https://pixabay.com/sound-effects/nature-fire-burning-364605/) |
 | Menu select | Select Small 01 | [RescopicSound](https://pixabay.com/sound-effects/film-special-effects-ui-click-menu-modern-interface-select-small-01-230473/) |
 | Dungeon clear | Level Complete | [Universfield](https://pixabay.com/sound-effects/film-special-effects-level-complete-143022/) |
+
+## Bombard and Archon
+
+These effects combine original synthesized percussion, brass, choir, bells and sweeps with the following [CC0](https://creativecommons.org/publicdomain/zero/1.0/) samples. Bombard’s launch and beam each use three pitch edits of equal duration to stay in sync with the animation. See also the [arena music credits](../music/CREDITS.md).
+
+| In game | Sample names | Creator and source |
+| --- | --- | --- |
+| Bombard footsteps and minion landings | stomp | [hc and qubodup · Mech Stomp](https://opengameart.org/content/mech-stomp-step-sound) |
+| Bombard servos, movement and landings | cogs, door_open, landing | [yd · Platformer Sounds](https://opengameart.org/content/platformer-sounds-terminal-interaction-door-shots-bang-and-footsteps) |
+| Bombard charge, beam, reversal and defeat | doomsday_laser_cannon_short | [TAD · Doomsday Laser Cannon](https://opengameart.org/content/doomsday-laser-cannon-sound-effect) |
+| Engines, metal steps and low impacts | spaceEngineLarge_001, thrusterFire_000, impactMetal_003, explosionCrunch_002, lowFrequency_explosion_000 | [Kenney · Sci-Fi Sounds](https://opengameart.org/content/sci-fi-sounds) |
+| Battle percussion, launch, landings, Archon spells and both defeats | explosion_01, explosion_02, rocket_01, teleport_01, teleport_02 | [rubberduck · 50 CC0 Sci-Fi SFX](https://opengameart.org/content/50-cc0-sci-fi-sfx) |
+| Archon voice, magic and defeat | creature_roar_02, spell_01, spell_02, spell_fire_01, spell_fire_03, spell_fire_05, spell_fire_06 | [rubberduck · 80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) |
+| Archon awakening, rings, arrival and summons | magical_1, magical_3, magical_5, magical_6, magical_7 | [JaggedStone · Magic Spell SFX](https://opengameart.org/content/magic-spell-sfx) |

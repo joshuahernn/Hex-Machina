@@ -695,7 +695,7 @@ public class Hero {
     }
 
     private void updateStance(String direction, boolean raised) {
-        if (heroClass == HeroClass.KNIGHT && ((raised && !blocking) || (moving && !direction.equals(facing)))) {
+        if (heroClass == HeroClass.KNIGHT && raised && !blocking) {
             SoundCue.ARMOR_MOVEMENT.playAt(x, y);
         }
         facing = direction;
@@ -710,7 +710,6 @@ public class Hero {
         if (walking && (!moving || nextStep > previousStep)) {
             SoundCue.STONE_FOOTSTEPS.playAt(x, y, isLocalPlayer() ? 1f : 0.5f);
         }
-        if (walking && !moving && heroClass == HeroClass.KNIGHT) SoundCue.ARMOR_MOVEMENT.playAt(x, y);
         moving = walking;
         animationTime = walkTime;
     }

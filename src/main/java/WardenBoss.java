@@ -80,6 +80,7 @@ public class WardenBoss extends Boss {
     private boolean chained; // this charge follows straight on from another
     private float reelTime;
     private float sweepStart; // which way the hammer pointed when the swing began
+    private boolean sweepWindingUp;
     private final ArrayList<Hero> alreadyHit = new ArrayList<>();
 
     public WardenBoss(int id, Art art, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
@@ -99,12 +100,30 @@ public class WardenBoss extends Boss {
     }
 
     @Override
+    void updateSounds() {
+        super.updateSounds();
+        // The warning vanishes when the hammer starts moving, but the pose stays the same.
+        if (sweepWindingUp && getPose() == POSE_SWEEP && warningKind == WARNING_NONE) {
+            SoundCue.QUICK_SWING.playAt(x, y, 1.5f);
+        }
+        sweepWindingUp = getPose() == POSE_SWEEP && warningKind == WARNING_CIRCLE;
+    }
+
+    @Override
     protected void poseChanged(int before, int after) {
         if (after == POSE_SLAM_DOWN) {
             SoundCue.WARDEN_SLAM.playAt(warningX, warningY);
             world.playEffect(EffectType.SHOCKWAVE, warningX, warningY, 0f, true);
             MapCamera.shakeAt(warningX, warningY, SLAM_SHAKE);
-        } else if (after == POSE_REEL && (before == POSE_CHARGE_RUN_A || before == POSE_CHARGE_RUN_B)) {
+        } else if (after == POSE_CHARGE_RUN_A) {
+            // The two running poses alternate every 0.09 seconds. One thud per pair.
+            SoundCue.WARDEN_STRIDE.playAt(x, y);
+        } else if (after == POSE_REEL && (before == POSE_CHARGE_RUN_A || before == POSE_CHARGE_RUN_B
+                || before == POSE_CHARGE_BRACE)) {
+            // Guests know the measured charge length. A full run ends with a skid.
+            if (reelTime == CRASH_STUN || warningLength < CHARGE_MAX_DISTANCE) {
+                SoundCue.WARDEN_CRASH.playAt(x, y);
+            }
             world.playEffect(EffectType.SHOCKWAVE, x, y, 0f, true);
             MapCamera.shakeAt(x, y, CRASH_SHAKE);
         }

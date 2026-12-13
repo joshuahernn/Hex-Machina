@@ -90,6 +90,8 @@ public class ArchonBoss extends Boss {
     private boolean ringNext = true; // it takes its two attacks in turn
     private int ringsFired;
     private int seekersCast;
+    private int ringSequence, seekerSequence;
+    private boolean receivedSnapshot;
     private float summonCooldown;
     private float effectClock; // only for animating what it draws
     private final ArrayList<Seeker> seekers = new ArrayList<>();
@@ -117,13 +119,46 @@ public class ArchonBoss extends Boss {
     protected void poseChanged(int before, int after) {
         if (after == POSE_VANISH || before == POSE_VANISH) {
             if (after == POSE_VANISH) SoundCue.ARCHON_TELEPORT.playAt(x, y);
+            else SoundCue.ARCHON_RETURN.playAt(x, y);
             // a ring of light where it goes, and another where it comes back
             world.playEffect(EffectType.READY_MAGENTA, x, y + CAST_HEIGHT, 0f);
+        } else if (after == POSE_RING_GATHER) {
+            playWindup(SoundCue.ARCHON_GATHER);
         } else if (after == POSE_RING_RELEASE) {
             world.playEffect(EffectType.READY_MAGENTA, x, y + BODY_HEIGHT, 0f);
+        } else if (after == POSE_SUMMON) {
+            playWindup(SoundCue.ARCHON_SUMMON);
         } else if (before == POSE_SUMMON && after == NO_POSE) {
             playLandings();
         }
+    }
+
+    @Override
+    void playDefeat() {
+        SoundCue.ARCHON_GATHER.stop();
+        SoundCue.ARCHON_SUMMON.stop();
+        SoundCue.ARCHON_DEFEAT.playAt(x, y);
+    }
+
+    @Override
+    public BossState snapshot() {
+        BossState state = super.snapshot();
+        state.ringSequence = ringSequence;
+        state.seekerSequence = seekerSequence;
+        return state;
+    }
+
+    @Override
+    public void applySnapshot(BossState state) {
+        super.applySnapshot(state);
+        // A new guest starts with the current counts, without replaying earlier spells.
+        if (receivedSnapshot) {
+            if (state.ringSequence > ringSequence) SoundCue.ARCHON_RING.playAt(x, y);
+            if (state.seekerSequence > seekerSequence) SoundCue.ARCHON_SEEKER.playAt(x, y);
+        }
+        ringSequence = state.ringSequence;
+        seekerSequence = state.seekerSequence;
+        receivedSnapshot = true;
     }
 
     @Override
@@ -218,6 +253,8 @@ public class ArchonBoss extends Boss {
     }
 
     private void fireRing(boolean throughTheGaps) {
+        ringSequence++;
+        SoundCue.ARCHON_RING.playAt(x, y);
         int count = RING_ORBS[getPhase()];
         float step = 360f / count;
         float first = lookAngle + (throughTheGaps ? step / 2f : 0f);
@@ -252,7 +289,11 @@ public class ArchonBoss extends Boss {
         int facing = Math.floorMod(Math.round(lookAngle / 45f), 8);
         seeker.x = x + CLAW_X[facing];
         seeker.y = y + CLAW_Y[facing] - GameWorld.FLIGHT_HEIGHT;
-        if (!tileMap.isWallAt(seeker.x, seeker.y)) seekers.add(seeker);
+        if (!tileMap.isWallAt(seeker.x, seeker.y)) {
+            seekers.add(seeker);
+            seekerSequence++;
+            SoundCue.ARCHON_SEEKER.playAt(x, y);
+        }
     }
 
     /** Moves every seeker: each turns toward the nearest hero as fast as it can, and bursts on a hero or a wall. */

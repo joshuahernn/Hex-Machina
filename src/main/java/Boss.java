@@ -126,6 +126,7 @@ public abstract class Boss implements RouteWalker {
     private float walkTime;
     private int lastStride = -1;
     private int lastWarning = WARNING_NONE;
+    private int lastPhase = -1;
     private int pose = NO_POSE;
     private boolean awake;
     private int phase;
@@ -228,6 +229,11 @@ public abstract class Boss implements RouteWalker {
     /** What to multiply a wind-up or a pause by: 1 at first, less in each later phase. */
     protected float tempo() {
         return PHASE_TEMPO[phase];
+    }
+
+    /** The wind-up clips are timed to phase two. Match their length to the current warning. */
+    protected void playWindup(SoundCue cue) {
+        cue.playAt(x, y, 1f, PHASE_TEMPO[1] / tempo());
     }
 
     /**
@@ -438,7 +444,8 @@ public abstract class Boss implements RouteWalker {
         state.x = x;
         state.y = y;
         state.lookAngle = lookAngle;
-        state.health = health;
+        // A projectile can finish the boss after its turn. Keep that last cast in the snapshot.
+        state.health = Math.max(0f, health);
         state.hurtTime = hurtTimer;
         state.walkTime = walkTime;
         state.moving = moving;
@@ -462,6 +469,7 @@ public abstract class Boss implements RouteWalker {
         y = state.y;
         lookAngle = state.lookAngle;
         health = state.health;
+        phase = phaseFor(health);
         hurtTimer = state.hurtTime;
         walkTime = state.walkTime;
         moving = state.moving;
@@ -479,16 +487,36 @@ public abstract class Boss implements RouteWalker {
     }
 
     void updateSounds() {
-        if (warningKind != lastWarning && warningKind != WARNING_NONE && warningKind != WARNING_BEAM) {
+        if (type == BossType.WARDEN && warningKind != lastWarning && warningKind != WARNING_NONE) {
             SoundCue.BOSS_WARNING.playAt(x, y);
         }
         lastWarning = warningKind;
-        if (type == BossType.WARDEN && moving) {
+        if (awake && phase > lastPhase && type != BossType.WARDEN) {
+            SoundCue wake = type == BossType.BOMBARD ? SoundCue.BOMBARD_WAKE : SoundCue.ARCHON_WAKE;
+            wake.playAt(x, y, lastPhase < 0 ? 1f : 0.8f, 1f + phase * 0.12f);
+        }
+        lastPhase = awake ? phase : -1;
+        if (moving && (type == BossType.WARDEN || type == BossType.BOMBARD)) {
             // Two footsteps per six-frame walk cycle.
             int stride = (int) (walkTime * WALK_FPS) / 3;
-            if (stride != lastStride) SoundCue.WARDEN_STRIDE.playAt(x, y);
+            if (stride != lastStride) {
+                if (type == BossType.WARDEN) SoundCue.WARDEN_STRIDE.playAt(x, y);
+                else SoundCue.BOMBARD_STRIDE.playAt(x, y, 1f, stride % 2 == 0 ? 0.93f : 1.07f);
+            }
             lastStride = stride;
         }
+    }
+
+    /** Bring the score forward in later phases and fade it near the edge of the arena. */
+    float battleIntensity() {
+        if (!awake) return 0f;
+        float distance = (float) Math.sqrt(SoundCue.distanceSquared(x, y));
+        float proximity = MathUtils.clamp((LEASH_RANGE - distance) / (LEASH_RANGE - WAKE_RANGE), 0f, 1f);
+        return proximity * (0.8f + phase * 0.2f);
+    }
+
+    void playDefeat() {
+        SoundCue.ROBOT_DEFEAT.playAt(x, y, 1.45f, 0.7f);
     }
 
     public void draw(SpriteBatch batch) {
@@ -559,11 +587,26 @@ public abstract class Boss implements RouteWalker {
 
     /** The robots have landed: the floor jumps under each of them. Call from poseChanged, so every computer plays it. */
     protected void playLandings() {
+        playNearestSpot(SoundCue.MINION_LAND);
         for (int i = 0; i + 1 < spots.length; i += 2) {
             world.playEffect(EffectType.SHOCKWAVE, spots[i], spots[i + 1], 0f, true);
             world.playEffect(EffectType.BLAST, spots[i], spots[i + 1] + GameWorld.FLIGHT_HEIGHT, 0f);
             MapCamera.shakeAt(spots[i], spots[i + 1], LANDING_SHAKE);
         }
+    }
+
+    /** Simultaneous impacts share one sound, positioned at the closest mark for each listener. */
+    protected void playNearestSpot(SoundCue cue) {
+        int nearest = -1;
+        float closest = Float.MAX_VALUE;
+        for (int i = 0; i + 1 < spots.length; i += 2) {
+            float distance = SoundCue.distanceSquared(spots[i], spots[i + 1]);
+            if (distance < closest) {
+                nearest = i;
+                closest = distance;
+            }
+        }
+        if (nearest >= 0) cue.playAt(spots[nearest], spots[nearest + 1]);
     }
 
     /** A column of light over each landing mark: wide and faint at first, tight and bright as the robot arrives. */

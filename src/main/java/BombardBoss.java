@@ -108,25 +108,37 @@ public class BombardBoss extends Boss {
 
     @Override
     protected void poseChanged(int before, int after) {
-        if (before == POSE_VOLLEY_FIRE && after == NO_POSE) {
-            // All the rockets land together. Only play the closest blast on each computer.
-            int nearest = -1;
-            float closest = Float.MAX_VALUE;
+        if (after == POSE_VOLLEY_BRACE && spots.length > 0) {
+            playWindup(SoundCue.BOMBARD_LOCK);
+        } else if (after == POSE_VOLLEY_FIRE && spots.length > 0) {
+            SoundCue.BOMBARD_LAUNCH.playAt(x, y);
+        } else if (before == POSE_VOLLEY_FIRE && after == NO_POSE) {
+            playNearestSpot(SoundCue.BOMBARD_VOLLEY);
             for (int i = 0; i + 1 < spots.length; i += 2) {
-                float distance = SoundCue.distanceSquared(spots[i], spots[i + 1]);
-                if (distance < closest) {
-                    nearest = i;
-                    closest = distance;
-                }
                 world.playEffect(EffectType.BLAST, spots[i], spots[i + 1] + GameWorld.FLIGHT_HEIGHT / 2f, 0f);
                 MapCamera.shakeAt(spots[i], spots[i + 1], VOLLEY_SHAKE);
             }
-            if (nearest >= 0) SoundCue.BOMBARD_VOLLEY.playAt(spots[nearest], spots[nearest + 1]);
+        } else if (after == POSE_BEAM_CHARGE) {
+            if (before == POSE_BEAM_FIRE) SoundCue.BOMBARD_TURN.playAt(x, y);
+            else playWindup(SoundCue.BOMBARD_CHARGE);
+        } else if (after == POSE_BEAM_FIRE) {
+            SoundCue.BOMBARD_SWEEP.playAt(x, y);
         } else if (after == POSE_SUMMON) {
+            playWindup(SoundCue.BOMBARD_SUMMON);
             world.playEffect(EffectType.READY_RED, x, y + BODY_HEIGHT, 0f);
         } else if (before == POSE_SUMMON && after == NO_POSE) {
             playLandings();
         }
+    }
+
+    @Override
+    void playDefeat() {
+        SoundCue.BOMBARD_LOCK.stop();
+        SoundCue.BOMBARD_LAUNCH.stop();
+        SoundCue.BOMBARD_CHARGE.stop();
+        SoundCue.BOMBARD_SWEEP.stop();
+        SoundCue.BOMBARD_SUMMON.stop();
+        SoundCue.BOMBARD_DEFEAT.playAt(x, y);
     }
 
     @Override

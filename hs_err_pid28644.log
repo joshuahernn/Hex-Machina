@@ -1,0 +1,3194 @@
+#
+# A fatal error has been detected by the Java Runtime Environment:
+#
+#  EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffbec98b2a6, pid=28644, tid=27632
+#
+# JRE version: OpenJDK Runtime Environment Temurin-21.0.6+7 (21.0.6+7) (build 21.0.6+7-LTS)
+# Java VM: OpenJDK 64-Bit Server VM Temurin-21.0.6+7 (21.0.6+7-LTS, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# Problematic frame:
+# C  [msvcrt.dll+0x7b2a6]
+#
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+# If you would like to submit a bug report, please visit:
+#   https://github.com/adoptium/adoptium-support/issues
+# The crash happened outside the Java Virtual Machine in native code.
+# See problematic frame for where to report the bug.
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: --enable-native-access=ALL-UNNAMED -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant Main
+
+Host: 13th Gen Intel(R) Core(TM) i9-13900H, 20 cores, 31G,  Windows 11 , 64 bit Build 26100 (10.0.26100.10068)
+Time: Fri Dec 11 17:24:19 2026 Pacific Standard Time elapsed time: 49.660174 seconds (0d 0h 0m 49s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x000002353ee1c8f0):  JavaThread "main"             [_thread_in_native, id=27632, stack(0x00000049db400000,0x00000049db500000) (1024K)]
+
+Stack: [0x00000049db400000,0x00000049db500000],  sp=0x00000049db4ff148,  free space=1020k
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+C  [msvcrt.dll+0x7b2a6]
+C  [gdx64.dll+0x20b8]
+
+Java frames: (J=compiled Java code, j=interpreted, Vv=VM code)
+J 1160  com.badlogic.gdx.utils.BufferUtils.copyJni([FLjava/nio/Buffer;II)V (0 bytes) @ 0x00000235516929c8 [0x0000023551692940+0x0000000000000088]
+J 1365 c2 com.badlogic.gdx.graphics.g2d.SpriteBatch.flush()V (206 bytes) @ 0x00000235516b7e08 [0x00000235516b7c80+0x0000000000000188]
+J 1316 c2 MenuScreen.drawBackground()V (281 bytes) @ 0x00000235516af360 [0x00000235516ae460+0x0000000000000f00]
+J 1306 c1 MenuScreen.render(F)V (135 bytes) @ 0x0000023549cd19a4 [0x0000023549cd1460+0x0000000000000544]
+J 1302 c1 com.badlogic.gdx.backends.lwjgl3.Lwjgl3Window.update()Z (312 bytes) @ 0x0000023549cd44fc [0x0000023549cd2c00+0x00000000000018fc]
+j  com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application.loop()V+120
+j  com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application.<init>(Lcom/badlogic/gdx/ApplicationListener;Lcom/badlogic/gdx/backends/lwjgl3/Lwjgl3ApplicationConfiguration;)V+269
+j  Main.main([Ljava/lang/String;)V+41
+v  ~StubRoutines::call_stub 0x0000023550ef100d
+
+siginfo: EXCEPTION_ACCESS_VIOLATION (0xc0000005), writing address 0x00000235ae716000
+
+
+Registers:
+RAX=0x00000235ae715fd0, RBX=0x0000000624bac718, RCX=0x00000235ae716020, RDX=0xfffffdd076496748
+RSP=0x00000049db4ff148, RBP=0x00000049db4ff220, RSI=0x0000000000000000, RDI=0x00000000000012c0
+R8 =0x0000000000000030, R9 =0x000000000000012a, R10=0x00007ffb27733cb0, R11=0x0000000624bb1218
+R12=0x000002353ee1cca8, R13=0x00000235ae715fd0, R14=0x00000049db4ff1e0, R15=0x000002353ee1c8f0
+RIP=0x00007ffbec98b2a6, EFLAGS=0x0000000000010202
+
+XMM[0]=0x00000000fe564747 0x0000000000000000
+XMM[1]=0xfe56474742000000 0x000000003f800000
+XMM[2]=0x4200000042000000 0x0000000000000000
+XMM[3]=0x4200000000000000 0x3f800000fe564747
+XMM[4]=0x3f8000003f800000 0xfe56474700000000
+XMM[5]=0x0000000000000000 0x0000000000000000
+XMM[6]=0x0000000000000000 0x000000003b4ccccd
+XMM[7]=0x0000000000000000 0x00000000bca3d70a
+XMM[8]=0x0000000000000000 0x0000000000000000
+XMM[9]=0x0000000000000000 0x0000000000000000
+XMM[10]=0x0000000000000000 0x0000000000000000
+XMM[11]=0x0000000000000000 0x000000003bb60b61
+XMM[12]=0x0000000000000000 0x0000000000000000
+XMM[13]=0x0000000000000000 0x0000000000000000
+XMM[14]=0x0000000000000000 0x0000000000000000
+XMM[15]=0x0000000000000000 0x0000000000000000
+  MXCSR=0x00001fa0
+
+
+Register to memory mapping:
+
+RAX=0x00000235ae715fd0 points into unknown readable memory: 0x0000000000000000 | 00 00 00 00 00 00 00 00
+RBX=
+[error occurred during error reporting (printing register info), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffb26a8c561]
+RCX=0x00000235ae716020 is an unknown value
+RDX=0xfffffdd076496748 is an unknown value
+RSP=0x00000049db4ff148 is pointing into the stack for thread: 0x000002353ee1c8f0
+RBP=0x00000049db4ff220 is pointing into the stack for thread: 0x000002353ee1c8f0
+RSI=0x0 is null
+RDI=0x00000000000012c0 is an unknown value
+R8 =0x0000000000000030 is an unknown value
+R9 =0x000000000000012a is an unknown value
+R10=0x00007ffb27733cb0 jvm.dll
+R11=
+[error occurred during error reporting (printing register info, attempt 2), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffb26a8c4f6]
+R12=0x000002353ee1cca8 points into unknown readable memory: 0x00000235ac3853a0 | a0 53 38 ac 35 02 00 00
+R13=0x00000235ae715fd0 points into unknown readable memory: 0x0000000000000000 | 00 00 00 00 00 00 00 00
+R14=0x00000049db4ff1e0 is pointing into the stack for thread: 0x000002353ee1c8f0
+R15=0x000002353ee1c8f0 is a thread
+
+Top of Stack: (sp=0x00000049db4ff148)
+0x00000049db4ff148:   00007ffbc29b20b8 0000000000004b00
+0x00000049db4ff158:   0000000000000000 00000000000012c0
+0x00000049db4ff168:   00000049db4ff1e0 0000000000000000
+0x00000049db4ff178:   0000000000004b00 0000000624bac708
+0x00000049db4ff188:   0000000000000000 0000000000000000
+0x00000049db4ff198:   0000000624448478 00000049db4ff210
+0x00000049db4ff1a8:   0000023551692a63 0000000000000000
+0x00000049db4ff1b8:   0000023551691e37 0000000000000000
+0x00000049db4ff1c8:   0000000624448478 00000000000012c0
+0x00000049db4ff1d8:   0000000000000000 0000000624bac708
+0x00000049db4ff1e8:   0000000624ba6fd0 00000235adbc56d0
+0x00000049db4ff1f8:   00000235ad9325c0 0000000000000003
+0x00000049db4ff208:   0000000000000100 0000000624ba6d88
+0x00000049db4ff218:   00000235516a5430 0000000624b251a0
+0x00000049db4ff228:   00000235516b7e08 0000000624b0b578
+0x00000049db4ff238:   c4964a34000005a0 00000006000012c0
+0x00000049db4ff248:   0000000624b37d00 0000000624ba6fd0
+0x00000049db4ff258:   0000000624b251a0 0000000624bd6648
+0x00000049db4ff268:   0000000624b0b6a0 0000000624428cf8
+0x00000049db4ff278:   0000000000000003 00000049db4ff528
+0x00000049db4ff288:   0000023549ce244c 00000006244f8918
+0x00000049db4ff298:   00000235516af360 0000000000000010
+0x00000049db4ff2a8:   0000000000000010 0000000000000000
+0x00000049db4ff2b8:   0000000624b0b698 0000000624a75af8
+0x00000049db4ff2c8:   c489f12300000000 c49758e1c49616af
+0x00000049db4ff2d8:   0000000624b0b578 c49616af00000000
+0x00000049db4ff2e8:   42000000c488908f 0000000624448478
+0x00000049db4ff2f8:   0000000624b0b578 42000000c49758e1
+0x00000049db4ff308:   0000000624a52750 0000000624a75af8
+0x00000049db4ff318:   000000062482f408 00000049db4ff528
+0x00000049db4ff328:   0000023549cd19a4 00000000000003c6
+0x00000049db4ff338:   00007ffb27148bef 00000235a87bf598 
+
+Instructions: (pc=0x00007ffbec98b2a6)
+0x00007ffbec98b1a6:   0f 10 02 42 0f 10 4c 02 f0 0f 11 01 42 0f 11 4c
+0x00007ffbec98b1b6:   01 f0 c3 0f 1f 80 00 00 00 00 4d 85 c0 74 15 48
+0x00007ffbec98b1c6:   2b d1 72 16 44 8a 1c 11 48 ff c1 49 ff c8 44 88
+0x00007ffbec98b1d6:   59 ff 75 f0 c3 0f 1f 44 00 00 49 03 c8 44 8a 5c
+0x00007ffbec98b1e6:   11 ff 48 ff c9 49 ff c8 44 88 19 75 f0 c3 66 66
+0x00007ffbec98b1f6:   66 66 0f 1f 84 00 00 00 00 00 4e 8d 1c 02 48 2b
+0x00007ffbec98b206:   d1 73 09 4c 3b d9 0f 87 6e 01 00 00 0f 10 04 11
+0x00007ffbec98b216:   48 83 c1 10 f6 c1 0f 74 12 48 83 e1 f0 0f 10 0c
+0x00007ffbec98b226:   11 0f 11 00 0f 28 c1 48 83 c1 10 4c 03 c0 4c 2b
+0x00007ffbec98b236:   c1 4d 8b c8 49 c1 e9 06 74 6f 49 81 f9 00 10 00
+0x00007ffbec98b246:   00 0f 87 b3 00 00 00 49 83 e0 3f eb 2d 66 66 66
+0x00007ffbec98b256:   66 66 66 66 0f 1f 84 00 00 00 00 00 66 66 66 66
+0x00007ffbec98b266:   66 66 66 0f 1f 84 00 00 00 00 00 66 66 66 66 66
+0x00007ffbec98b276:   66 66 0f 1f 84 00 00 00 00 00 0f 10 0c 11 0f 10
+0x00007ffbec98b286:   54 11 10 0f 10 5c 11 20 0f 10 64 11 30 0f 29 41
+0x00007ffbec98b296:   f0 48 83 c1 40 49 ff c9 0f 29 49 c0 0f 29 51 d0
+0x00007ffbec98b2a6:   0f 29 59 e0 0f 28 c4 75 d1 4d 8b c8 49 c1 e9 04
+0x00007ffbec98b2b6:   74 19 0f 1f 84 00 00 00 00 00 0f 29 41 f0 0f 10
+0x00007ffbec98b2c6:   04 11 48 83 c1 10 49 ff c9 75 ef 49 83 e0 0f 74
+0x00007ffbec98b2d6:   0e 4e 8d 5c 01 f0 41 0f 10 0c 13 41 0f 11 0b 0f
+0x00007ffbec98b2e6:   29 41 f0 c3 66 66 66 66 66 66 66 0f 1f 84 00 00
+0x00007ffbec98b2f6:   00 00 00 0f 1f 80 00 00 00 00 4d 8b c8 49 c1 e9
+0x00007ffbec98b306:   06 49 83 e0 3f 0f 18 44 11 40 eb 2e 66 66 66 66
+0x00007ffbec98b316:   66 66 66 0f 1f 84 00 00 00 00 00 66 66 66 66 66
+0x00007ffbec98b326:   66 66 0f 1f 84 00 00 00 00 00 66 66 66 66 66 66
+0x00007ffbec98b336:   66 0f 1f 84 00 00 00 00 00 90 0f 10 0c 11 0f 10
+0x00007ffbec98b346:   54 11 10 0f 10 5c 11 20 0f 10 64 11 30 0f 2b 41
+0x00007ffbec98b356:   f0 48 83 c1 40 0f 18 44 11 40 49 ff c9 0f 2b 49
+0x00007ffbec98b366:   c0 0f 2b 51 d0 0f 2b 59 e0 0f 28 c4 75 cc 0f ae
+0x00007ffbec98b376:   f8 e9 33 ff ff ff 0f 1f 40 00 49 03 c8 0f 10 44
+0x00007ffbec98b386:   11 f0 48 83 e9 10 49 83 e8 10 f6 c1 0f 74 18 4c
+0x00007ffbec98b396:   8b d9 48 83 e1 f0 0f 10 0c 11 41 0f 11 03 0f 28 
+
+
+Stack slot to memory mapping:
+
+stack at sp + 0 slots: 0x00007ffbc29b20b8 gdx64.dll
+stack at sp + 1 slots: 0x0000000000004b00 is an unknown value
+stack at sp + 2 slots: 0x0 is null
+stack at sp + 3 slots: 0x00000000000012c0 is an unknown value
+stack at sp + 4 slots: 0x00000049db4ff1e0 is pointing into the stack for thread: 0x000002353ee1c8f0
+stack at sp + 5 slots: 0x0 is null
+stack at sp + 6 slots: 0x0000000000004b00 is an unknown value
+stack at sp + 7 slots: 0x0000000624bac708 is an oop: [F 
+{0x0000000624bac708} - klass: {type array float}
+ - length: 20000
+
+
+Compiled method (n/a) 49763 1160     n 0       com.badlogic.gdx.utils.BufferUtils::copyJni (native)
+ total in heap  [0x0000023551692790,0x0000023551692b90] = 1024
+ relocation     [0x00000235516928f0,0x0000023551692928] = 56
+ main code      [0x0000023551692940,0x0000023551692b87] = 583
+ stub code      [0x0000023551692b87,0x0000023551692b88] = 1
+ oops           [0x0000023551692b88,0x0000023551692b90] = 8
+
+[Constant Pool (empty)]
+
+[MachCode]
+[Entry Point]
+  # {method} {0x00000235a87271b0} 'copyJni' '([FLjava/nio/Buffer;II)V' in 'com/badlogic/gdx/utils/BufferUtils'
+  # parm0:    rdx:rdx   = '[F'
+  # parm1:    r8:r8     = 'java/nio/Buffer'
+  # parm2:    r9        = int
+  # parm3:    rdi       = int
+  #           [sp+0x80]  (sp of caller)
+  0x0000023551692940: 448b 5208 | 49bb 0000 | 0067 3502 | 0000 4d03 | d349 3bc2 | 0f84 0600 
+
+  0x0000023551692958: ;   {runtime_call ic_miss_stub}
+  0x0000023551692958: 0000 e921 | be8a ff90 
+[Verified Entry Point]
+  0x0000023551692960: 8984 2400 | 80ff ff55 | 488b ec48 | 83ec 7090 | 4181 7f20 | 0100 0000 
+
+  0x0000023551692978: ;   {runtime_call StubRoutines (final stubs)}
+  0x0000023551692978: 7405 e8e1 | 2389 ff48 | 897c 2428 | 4c89 4c24 | 204c 8944 | 2438 4983 | f800 4c8d | 4c24 384c 
+  0x0000023551692998: 0f44 4c24 | 3848 8954 | 2430 4883 | fa00 4c8d | 4424 304c | 0f44 4424 
+
+  0x00000235516929b0: ;   {oop(a 'java/lang/Class'{0x0000000624ba6d88} = 'com/badlogic/gdx/utils/BufferUtils')}
+  0x00000235516929b0: 3049 be88 | 6dba 2406 | 0000 004c | 8974 2460 | 4c8d 7424 | 6049 8bd6 
+
+  0x00000235516929c8: ;   {internal_word}
+  0x00000235516929c8: c5f8 7749 | bac8 2969 | 5135 0200 | 004d 8997 | a003 0000 | 4989 a798 
+
+  0x00000235516929e0: ;   {external_word}
+  0x00000235516929e0: 0300 0049 | ba35 5b71 | 27fb 7f00 | 0041 803a | 000f 844e | 0000 0052 | 4150 4151 
+
+  0x00000235516929fc: ;   {metadata({method} {0x00000235a87271b0} 'copyJni' '([FLjava/nio/Buffer;II)V' in 'com/badlogic/gdx/utils/BufferUtils')}
+  0x00000235516929fc: 48ba a871 | 72a8 3502 | 0000 498b | cf48 83ec | 2040 f6c4 | 0f0f 8419 | 0000 0048 
+
+  0x0000023551692a18: ;   {runtime_call}
+  0x0000023551692a18: 83ec 0848 | b8c0 4b1b | 27fb 7f00 | 00ff d048 | 83c4 08e9 | 0c00 0000 
+
+  0x0000023551692a30: ;   {runtime_call}
+  0x0000023551692a30: 48b8 c04b | 1b27 fb7f | 0000 ffd0 | 4883 c420 | 4159 4158 | 5a49 8d8f | b803 0000 | 41c7 8744 
+  0x0000023551692a50: 0400 0004 
+
+  0x0000023551692a54: ;   {runtime_call}
+  0x0000023551692a54: 0000 0048 | b850 209b | c2fb 7f00 | 00ff d0c5 | f877 41c7 | 8744 0400 | 0005 0000 | 00f0 8344 
+  0x0000023551692a74: 24c0 0049 | 3baf 4804 | 0000 0f87 | 0e00 0000 | 4183 bf40 | 0400 0000 | 0f84 2300 | 0000 c5f8 
+  0x0000023551692a94: 7749 8bcf | 4c8b e448 | 83ec 2048 
+
+  0x0000023551692aa0: ;   {runtime_call}
+  0x0000023551692aa0: 83e4 f048 | b860 cfe6 | 26fb 7f00 | 00ff d049 | 8be4 4d33 | e441 c787 | 4404 0000 | 0800 0000 
+  0x0000023551692ac0: 4183 bfc0 | 0400 0002 | 0f84 9400 
+
+  0x0000023551692acc: ;   {external_word}
+  0x0000023551692acc: 0000 49ba | 355b 7127 | fb7f 0000 | 4180 3a00 | 0f84 4400 
+
+  0x0000023551692ae0: ;   {metadata({method} {0x00000235a87271b0} 'copyJni' '([FLjava/nio/Buffer;II)V' in 'com/badlogic/gdx/utils/BufferUtils')}
+  0x0000023551692ae0: 0000 48ba | a871 72a8 | 3502 0000 | 498b cf48 | 83ec 2040 | f6c4 0f0f | 8419 0000 | 0048 83ec 
+  0x0000023551692b00: ;   {runtime_call}
+  0x0000023551692b00: 0848 b8c0 | 4b1b 27fb | 7f00 00ff | d048 83c4 | 08e9 0c00 
+
+  0x0000023551692b14: ;   {runtime_call}
+  0x0000023551692b14: 0000 48b8 | c04b 1b27 | fb7f 0000 | ffd0 4883 | c420 49c7 | 8798 0300 | 0000 0000 | 0049 c787 
+  0x0000023551692b34: a003 0000 | 0000 0000 | c5f8 7749 | 8b8f 2804 | 0000 c781 | 0001 0000 | 0000 0000 | c949 837f 
+  0x0000023551692b54: 0800 0f85 | 0100 0000 
+
+  0x0000023551692b5c: ;   {runtime_call StubRoutines (initial stubs)}
+  0x0000023551692b5c: c3e9 9ee3 | 85ff c5f8 | 774c 8be4 | 4883 ec20 | 4883 e4f0 
+
+  0x0000023551692b70: ;   {runtime_call}
+  0x0000023551692b70: 48b8 a083 | 1b27 fb7f | 0000 ffd0 | 498b e44d | 33e4 e947 | ffff fff4 
+[/MachCode]
+
+
+Compiled method (c2) 49773 1365       4       com.badlogic.gdx.graphics.g2d.SpriteBatch::flush (206 bytes)
+ total in heap  [0x00000235516b7a10,0x00000235516b8dc0] = 5040
+ relocation     [0x00000235516b7b70,0x00000235516b7c68] = 248
+ main code      [0x00000235516b7c80,0x00000235516b8408] = 1928
+ stub code      [0x00000235516b8408,0x00000235516b8468] = 96
+ oops           [0x00000235516b8468,0x00000235516b8478] = 16
+ metadata       [0x00000235516b8478,0x00000235516b8598] = 288
+ scopes data    [0x00000235516b8598,0x00000235516b8a80] = 1256
+ scopes pcs     [0x00000235516b8a80,0x00000235516b8cd0] = 592
+ dependencies   [0x00000235516b8cd0,0x00000235516b8d00] = 48
+ handler table  [0x00000235516b8d00,0x00000235516b8d78] = 120
+ nul chk table  [0x00000235516b8d78,0x00000235516b8dc0] = 72
+
+[Constant Pool (empty)]
+
+[MachCode]
+[Entry Point]
+  # {method} {0x00000235a86e52e0} 'flush' '()V' in 'com/badlogic/gdx/graphics/g2d/SpriteBatch'
+  #           [sp+0x70]  (sp of caller)
+  0x00000235516b7c80: 448b 5208 | 49bb 0000 | 0067 3502 | 0000 4d03 | d349 3bc2 
+
+  0x00000235516b7c94: ;   {runtime_call ic_miss_stub}
+  0x00000235516b7c94: 0f85 e66a | 88ff 6690 | 0f1f 4000 
+[Verified Entry Point]
+  0x00000235516b7ca0: 8984 2400 | 80ff ff55 | 4883 ec60 | 4181 7f20 | 0100 0000 | 0f85 4407 | 0000 4889 | 1424 448b 
+  0x00000235516b7cc0: 5a0c 4585 | db0f 84c1 | 0200 00ff | 4230 448b | 5234 ff42 | 2c4d 63c3 | 41c1 fb1f | 4d69 c067 
+  0x00000235516b7ce0: 6666 6649 | c1f8 2345 | 8bc0 452b | c345 3bc2 | 0f8f 6603 | 0000 448b | 5a48 438b | 4cdc 0c43 
+  0x00000235516b7d00: 8b5c dc10 
+
+  0x00000235516b7d04: ;   {oop(a 'java/lang/Class'{0x0000000624d7f4e8} = 'com/badlogic/gdx/Gdx')}
+  0x00000235516b7d04: 49ba e8f4 | d724 0600 | 0000 418b | aa88 0000 | 0045 8b54 | ec08 468d | 0c85 0000 | 0000 478d 
+  0x00000235516b7d24: ;   {metadata('com/badlogic/gdx/backends/lwjgl3/Lwjgl3GL20')}
+  0x00000235516b7d24: 1c41 4181 | fa60 4303 | 010f 856c | 0200 008b | d144 8bc3 | 418b eb44 | 895c 2408 
+
+  0x00000235516b7d40: ;   {static_call}
+  0x00000235516b7d40: 6666 90e8 
+
+  0x00000235516b7d44: ; ImmutableOopMap {[0]=Oop }
+                      ;*invokestatic glBindTexture {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.lwjgl.opengl.GL11::glBindTexture@2 (line 854)
+                      ; - com.badlogic.gdx.backends.lwjgl3.Lwjgl3GL20::glBindTexture@2 (line 92)
+                      ; - com.badlogic.gdx.graphics.GLTexture::bind@11 (line 73)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@58 (line 975)
+  0x00000235516b7d44: 18a0 fdff 
+
+  0x00000235516b7d48: ;   {other}
+  0x00000235516b7d48: 0f1f 8400 | 3803 0000 | 4c8b 1424 | 418b 7a40 | 458b 5a44 | 458b 420c 
+
+  0x00000235516b7d60: ; implicit exception: dispatches to 0x00000235516b8328
+  0x00000235516b7d60: 418b 6cfc | 1045 8b54 
+
+  0x00000235516b7d68: ;   {metadata('com/badlogic/gdx/graphics/glutils/VertexBufferObject')}
+  0x00000235516b7d68: ec08 4181 | fac8 d703 | 010f 8549 | 0200 0049 | 8d0c ec44 | 8b49 20c6 | 4115 0143 | 8b54 cc08 
+  0x00000235516b7d88: 428d 1c85 | 0000 0000 
+
+  0x00000235516b7d90: ;   {metadata('java/nio/DirectByteBuffer')}
+  0x00000235516b7d90: 81fa e8ea | 1b00 0f85 | 4402 0000 | 49c1 e103 | 418b 6920 | 3bdd 0f8f | d002 0000 | 85db 0f8c 
+  0x00000235516b7db0: fc02 0000 | 4189 591c | 418b 6918 | 3beb 0f8f | 3403 0000 | 418b 690c | 3beb 0f8f | 5c03 0000 
+  0x00000235516b7dd0: 4c89 4c24 | 2048 894c | 2418 4489 | 4424 1049 | 8bd3 48c1 | e203 4d8d | 14fc 4c89 | 5424 2889 
+  0x00000235516b7df0: 7c24 0c4d | 8bc1 448b | 4c24 1033 | ff49 8bea 
+
+  0x00000235516b7e00: ;   {static_call}
+  0x00000235516b7e00: 6666 90e8 
+
+  0x00000235516b7e04: ; ImmutableOopMap {rbp=Oop [0]=Oop [12]=NarrowOop [24]=Oop [32]=Oop [40]=Oop }
+                      ;*invokestatic copyJni {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@35 (line 58)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b7e04: 58ab fdff 
+
+  0x00000235516b7e08: ;   {other}
+  0x00000235516b7e08: 0f1f 8400 | f803 0001 | 4c8b 5424 | 2041 8b6a | 1c85 ed0f | 8c3f 0300 | 0041 8b6a | 0c85 ed0f 
+  0x00000235516b7e28: 8f47 0300 | 0045 8962 | 184c 8b4c | 2418 418b | 591c 418b | 6cdc 1c85 | ed0f 8c41 | 0300 0041 
+  0x00000235516b7e48: 8b4c dc0c | 85c9 0f8f | 4c03 0000 | 4589 64dc | 1841 8b6c | dc20 448b | 5c24 1044 | 3bdd 0f8f 
+  0x00000235516b7e68: 7003 0000 | 4585 db0f | 8c83 0300 | 0045 895c | dc1c 413b | cb0f 8fad | 0300 0041 | 0fb6 6916 
+  0x00000235516b7e88: 85ed 0f85 | dc03 0000 | 4c8b 1424 | 418b 6a3c 
+
+  0x00000235516b7e98: ;   {oop(a 'com/badlogic/gdx/graphics/Mesh$VertexDataType'{0x0000000624b0b380})}
+  0x00000235516b7e98: 81fd 7016 | 96c4 0f84 | dc03 0000 | 410f b66a | 3985 ed0f | 85e3 0300 
+
+  0x00000235516b7eb0: ;   {oop(a 'java/lang/Class'{0x0000000624d7f4e8} = 'com/badlogic/gdx/Gdx')}
+  0x00000235516b7eb0: 0049 bbe8 | f4d7 2406 | 0000 0041 | 8bab 8800 | 0000 458b 
+
+  0x00000235516b7ec4: ;   {metadata('com/badlogic/gdx/backends/lwjgl3/Lwjgl3GL20')}
+  0x00000235516b7ec4: 5cec 0841 | 81fb 6043 | 0301 0f85 | 5001 0000 | 498b eaba | e20b 0000 
+
+  0x00000235516b7edc: ;   {static_call}
+  0x00000235516b7edc: 6666 90e8 
+
+  0x00000235516b7ee0: ; ImmutableOopMap {rbp=Oop [0]=Oop [12]=NarrowOop [40]=Oop }
+                      ;*invokestatic glEnable {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.lwjgl.opengl.GL11::glEnable@1 (line 724)
+                      ; - com.badlogic.gdx.backends.lwjgl3.Lwjgl3GL20::glEnable@1 (line 306)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@138 (line 989)
+  0x00000235516b7ee0: 7ca2 fdff 
+
+  0x00000235516b7ee4: ;   {other}
+  0x00000235516b7ee4: 0f1f 8400 | d404 0002 | 4c8b d541 | 8b5a 1883 | fbff 0f84 | ac03 0000 | 418b 7a24 
+
+  0x00000235516b7f00: ;   {oop(a 'java/lang/Class'{0x0000000624d7f4e8} = 'com/badlogic/gdx/Gdx')}
+  0x00000235516b7f00: 49bb e8f4 | d724 0600 | 0000 418b | ab88 0000 | 0045 8b42 | 1c45 8b4a | 2045 8b5c 
+
+  0x00000235516b7f1c: ;   {metadata('com/badlogic/gdx/backends/lwjgl3/Lwjgl3GL20')}
+  0x00000235516b7f1c: ec08 4181 | fb60 4303 | 010f 850d | 0100 008b 
+
+  0x00000235516b7f2c: ;   {static_call}
+  0x00000235516b7f2c: d366 90e8 
+
+  0x00000235516b7f30: ; ImmutableOopMap {[0]=Oop [12]=NarrowOop [40]=Oop }
+                      ;*invokestatic glBlendFuncSeparate {reexecute=0 rethrow=0 return_oop=0}
+                      ; - org.lwjgl.opengl.GL14::glBlendFuncSeparate@4 (line 777)
+                      ; - com.badlogic.gdx.backends.lwjgl3.Lwjgl3GL20::glBlendFuncSeparate@5 (line 112)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@170 (line 990)
+  0x00000235516b7f30: acae fdff 
+
+  0x00000235516b7f34: ;   {other}
+  0x00000235516b7f34: 0f1f 8400 | 2405 0003 | 4c8b 1424 | 418b 6a5c | 85ed 0f85 | 7c03 0000 | 448b 5424 | 0c43 0fb6 
+  0x00000235516b7f54: 4cd4 0c4c | 8b14 2445 | 8b5a 584d | 8bc3 49c1 | e003 41b9 | 0400 0000 | 488b 5424 | 2833 ff8b 
+  0x00000235516b7f74: ;   {optimized virtual_call}
+  0x00000235516b7f74: 7424 08e8 
+
+  0x00000235516b7f78: ; ImmutableOopMap {[0]=Oop }
+                      ;*invokevirtual render {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Mesh::render@10 (line 593)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@197 (line 993)
+  0x00000235516b7f78: c476 0000 
+
+  0x00000235516b7f7c: ;   {other}
+  0x00000235516b7f7c: 0f1f 8400 | 6c05 0004 | 4c8b 1424 | 4589 620c | 4883 c460 
+
+  0x00000235516b7f90: ;   {poll_return}
+  0x00000235516b7f90: 5d49 3ba7 | 4804 0000 | 0f87 4a04 | 0000 c3ba | deff ffff | 4489 5c24 | 0889 4c24 | 0c89 5c24 
+  0x00000235516b7fb0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b7fb0: 1066 90e8 
+
+  0x00000235516b7fb4: ; ImmutableOopMap {rbp=NarrowOop [0]=Oop }
+                      ;*invokeinterface glBindTexture {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.GLTexture::bind@11 (line 73)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@58 (line 975)
+  0x00000235516b7fb4: 48c6 88ff 
+
+  0x00000235516b7fb8: ;   {other}
+  0x00000235516b7fb8: 0f1f 8400 | a805 0005 | bade ffff | ff89 7c24 | 1044 895c | 2414 4489 
+
+  0x00000235516b7fd0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b7fd0: 4424 18e8 
+
+  0x00000235516b7fd4: ; ImmutableOopMap {rbp=NarrowOop [0]=Oop [16]=NarrowOop [20]=NarrowOop }
+                      ;*invokeinterface setVertices {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b7fd4: 28c6 88ff 
+
+  0x00000235516b7fd8: ;   {other}
+  0x00000235516b7fd8: 0f1f 8400 | c805 0006 | bade ffff | ff48 8b2c | 2448 8944 | 24f8 8b44 | 2408 8904 | 2448 8b44 
+  0x00000235516b7ff8: 24f8 897c | 2408 4889 | 4c24 1044 | 895c 2418 | 4489 4424 | 2044 894c | 2424 895c 
+
+  0x00000235516b8014: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8014: 2428 90e8 
+
+  0x00000235516b8018: ; ImmutableOopMap {rbp=Oop [8]=NarrowOop [16]=Oop [24]=NarrowOop [36]=NarrowOop }
+                      ;*invokevirtual limit {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@11 (line 55)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8018: e4c5 88ff 
+
+  0x00000235516b801c: ;   {other}
+  0x00000235516b801c: 0f1f 8400 | 0c06 0007 | bade ffff 
+
+  0x00000235516b8028: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8028: ff66 90e8 
+
+  0x00000235516b802c: ; ImmutableOopMap {rbp=NarrowOop [0]=Oop [12]=NarrowOop }
+                      ;*invokeinterface glEnable {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@138 (line 989)
+  0x00000235516b802c: d0c5 88ff 
+
+  0x00000235516b8030: ;   {other}
+  0x00000235516b8030: 0f1f 8400 | 2006 0008 | bade ffff | ff89 5c24 | 1044 8944 | 2414 4489 | 4c24 1889 
+
+  0x00000235516b804c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b804c: 7c24 1ce8 
+
+  0x00000235516b8050: ; ImmutableOopMap {rbp=NarrowOop [0]=Oop [12]=NarrowOop }
+                      ;*invokeinterface glBlendFuncSeparate {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@170 (line 990)
+  0x00000235516b8050: acc5 88ff 
+
+  0x00000235516b8054: ;   {other}
+  0x00000235516b8054: 0f1f 8400 | 4406 0009 | ba45 ffff | ff48 8b2c | 2444 8944 | 2404 4489 
+
+  0x00000235516b806c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b806c: 5424 08e8 
+
+  0x00000235516b8070: ; ImmutableOopMap {rbp=Oop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@41 (line 972)
+  0x00000235516b8070: 8cc5 88ff 
+
+  0x00000235516b8074: ;   {other}
+  0x00000235516b8074: 0f1f 8400 | 6406 000a | ba45 ffff | ff89 7c24 | 1048 894c | 2418 4489 | 5c24 2044 | 8944 2424 
+  0x00000235516b8094: 4c89 4c24 | 304c 894c | 2438 895c 
+
+  0x00000235516b80a0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b80a0: 244c 90e8 
+
+  0x00000235516b80a4: ; ImmutableOopMap {[0]=Oop [16]=NarrowOop [24]=Oop [32]=NarrowOop [48]=Oop [56]=Oop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::limit@5 (line 379)
+                      ; - java.nio.ByteBuffer::limit@2 (line 1565)
+                      ; - java.nio.MappedByteBuffer::limit@2 (line 338)
+                      ; - java.nio.MappedByteBuffer::limit@2 (line 73)
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@11 (line 55)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b80a4: 58c5 88ff 
+
+  0x00000235516b80a8: ;   {other}
+  0x00000235516b80a8: 0f1f 8400 | 9806 000b | ba45 ffff | ff48 8b2c | 2448 8944 | 24f8 8b44 | 2408 8904 | 2448 8b44 
+  0x00000235516b80c8: 24f8 897c | 2408 4889 | 4c24 1044 | 895c 2418 | 4489 4424 | 1c4c 894c | 2428 4c89 | 4c24 3089 
+  0x00000235516b80e8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b80e8: 5c24 44e8 
+
+  0x00000235516b80ec: ; ImmutableOopMap {rbp=Oop [8]=NarrowOop [16]=Oop [24]=NarrowOop [40]=Oop [48]=Oop }
+                      ;*ifge {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::limit@14 (line 379)
+                      ; - java.nio.ByteBuffer::limit@2 (line 1565)
+                      ; - java.nio.MappedByteBuffer::limit@2 (line 338)
+                      ; - java.nio.MappedByteBuffer::limit@2 (line 73)
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@11 (line 55)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b80ec: 10c5 88ff 
+
+  0x00000235516b80f0: ;   {other}
+  0x00000235516b80f0: 0f1f 8400 | e006 000c | ba45 ffff | ff89 7c24 | 1048 894c | 2418 4489 | 5c24 2044 | 8944 2424 
+  0x00000235516b8110: 4c89 4c24 | 304c 894c | 2438 895c 
+
+  0x00000235516b811c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b811c: 244c 90e8 
+
+  0x00000235516b8120: ; ImmutableOopMap {[0]=Oop [16]=NarrowOop [24]=Oop [32]=NarrowOop [48]=Oop [56]=Oop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::limit@42 (line 382)
+                      ; - java.nio.ByteBuffer::limit@2 (line 1565)
+                      ; - java.nio.MappedByteBuffer::limit@2 (line 338)
+                      ; - java.nio.MappedByteBuffer::limit@2 (line 73)
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@11 (line 55)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8120: dcc4 88ff 
+
+  0x00000235516b8124: ;   {other}
+  0x00000235516b8124: 0f1f 8400 | 1407 000d | ba45 ffff | ff89 7c24 | 1048 894c | 2418 4489 | 5c24 2044 | 8944 2424 
+  0x00000235516b8144: 4c89 4c24 | 304c 894c | 2438 895c 
+
+  0x00000235516b8150: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8150: 2448 90e8 
+
+  0x00000235516b8154: ; ImmutableOopMap {[0]=Oop [16]=NarrowOop [24]=Oop [32]=NarrowOop [48]=Oop [56]=Oop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::limit@55 (line 383)
+                      ; - java.nio.ByteBuffer::limit@2 (line 1565)
+                      ; - java.nio.MappedByteBuffer::limit@2 (line 338)
+                      ; - java.nio.MappedByteBuffer::limit@2 (line 73)
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@11 (line 55)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8154: a8c4 88ff 
+
+  0x00000235516b8158: ;   {other}
+  0x00000235516b8158: 0f1f 8400 | 4807 000e | ba45 ffff 
+
+  0x00000235516b8164: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8164: ff66 90e8 
+
+  0x00000235516b8168: ; ImmutableOopMap {[0]=Oop [12]=NarrowOop [24]=Oop [32]=Oop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::position@5 (line 326)
+                      ; - java.nio.ByteBuffer::position@2 (line 1551)
+                      ; - java.nio.MappedByteBuffer::position@2 (line 328)
+                      ; - java.nio.MappedByteBuffer::position@2 (line 73)
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@40 (line 59)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8168: 94c4 88ff 
+
+  0x00000235516b816c: ;   {other}
+  0x00000235516b816c: 0f1f 8400 | 5c07 000f | ba45 ffff 
+
+  0x00000235516b8178: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8178: ff66 90e8 
+
+  0x00000235516b817c: ; ImmutableOopMap {[0]=Oop [12]=NarrowOop [24]=Oop [32]=Oop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::position@37 (line 328)
+                      ; - java.nio.ByteBuffer::position@2 (line 1551)
+                      ; - java.nio.MappedByteBuffer::position@2 (line 328)
+                      ; - java.nio.MappedByteBuffer::position@2 (line 73)
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@40 (line 59)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b817c: 80c4 88ff 
+
+  0x00000235516b8180: ;   {other}
+  0x00000235516b8180: 0f1f 8400 | 7007 0010 | ba45 ffff | ff89 5c24 
+
+  0x00000235516b8190: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8190: 2466 90e8 
+
+  0x00000235516b8194: ; ImmutableOopMap {[0]=Oop [12]=NarrowOop [24]=Oop [36]=NarrowOop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::position@5 (line 326)
+                      ; - java.nio.FloatBuffer::position@2 (line 1551)
+                      ; - java.nio.FloatBuffer::position@2 (line 285)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@20 (line 143)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8194: 68c4 88ff 
+
+  0x00000235516b8198: ;   {other}
+  0x00000235516b8198: 0f1f 8400 | 8807 0011 | ba45 ffff | ff48 8b2c | 2444 8b54 | 2408 4489 | 1424 448b | 5c24 0c44 
+  0x00000235516b81b8: 895c 2408 | 448b 5424 | 1044 8954 | 240c 895c | 2414 894c 
+
+  0x00000235516b81cc: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b81cc: 2420 90e8 
+
+  0x00000235516b81d0: ; ImmutableOopMap {rbp=Oop [8]=NarrowOop [20]=NarrowOop [24]=Oop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::position@37 (line 328)
+                      ; - java.nio.FloatBuffer::position@2 (line 1551)
+                      ; - java.nio.FloatBuffer::position@2 (line 285)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@20 (line 143)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b81d0: 2cc4 88ff 
+
+  0x00000235516b81d4: ;   {other}
+  0x00000235516b81d4: 0f1f 8400 | c407 0012 | ba45 ffff | ff89 5c24 | 2044 895c 
+
+  0x00000235516b81e8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b81e8: 2428 90e8 
+
+  0x00000235516b81ec: ; ImmutableOopMap {[0]=Oop [12]=NarrowOop [24]=Oop [32]=NarrowOop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::limit@5 (line 379)
+                      ; - java.nio.FloatBuffer::limit@2 (line 1565)
+                      ; - java.nio.FloatBuffer::limit@2 (line 285)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@29 (line 144)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b81ec: 10c4 88ff 
+
+  0x00000235516b81f0: ;   {other}
+  0x00000235516b81f0: 0f1f 8400 | e007 0013 | ba45 ffff | ff48 8b2c | 2444 8b54 | 2408 4489 | 1424 448b | 4424 0c44 
+  0x00000235516b8210: 8944 2408 | 4c89 4c24 | 1089 5c24 | 1844 895c 
+
+  0x00000235516b8220: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8220: 2420 90e8 
+
+  0x00000235516b8224: ; ImmutableOopMap {rbp=Oop [8]=NarrowOop [16]=Oop [24]=NarrowOop }
+                      ;*ifge {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::limit@14 (line 379)
+                      ; - java.nio.FloatBuffer::limit@2 (line 1565)
+                      ; - java.nio.FloatBuffer::limit@2 (line 285)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@29 (line 144)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8224: d8c3 88ff 
+
+  0x00000235516b8228: ;   {other}
+  0x00000235516b8228: 0f1f 8400 | 1808 0014 | ba45 ffff | ff48 8b2c | 2444 8b54 | 2408 4489 | 1424 448b | 4424 0c44 
+  0x00000235516b8248: 8944 2408 | 4c89 4c24 | 1089 5c24 | 1889 4c24 | 1c44 895c 
+
+  0x00000235516b825c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b825c: 2420 90e8 
+
+  0x00000235516b8260: ; ImmutableOopMap {rbp=Oop [8]=NarrowOop [16]=Oop [24]=NarrowOop }
+                      ;*if_icmple {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) java.nio.Buffer::limit@55 (line 383)
+                      ; - java.nio.FloatBuffer::limit@2 (line 1565)
+                      ; - java.nio.FloatBuffer::limit@2 (line 285)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@29 (line 144)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8260: 9cc3 88ff 
+
+  0x00000235516b8264: ;   {other}
+  0x00000235516b8264: 0f1f 8400 | 5408 0015 | ba45 ffff 
+
+  0x00000235516b8270: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8270: ff66 90e8 
+
+  0x00000235516b8274: ; ImmutableOopMap {[0]=Oop [12]=NarrowOop [24]=Oop }
+                      ;*ifeq {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.glutils.VertexBufferObject::bufferChanged@4 (line 133)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@34 (line 145)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8274: 88c3 88ff 
+
+  0x00000235516b8278: ;   {other}
+  0x00000235516b8278: 0f1f 8400 | 6808 0016 | ba45 ffff 
+
+  0x00000235516b8284: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8284: ff66 90e8 
+
+  0x00000235516b8288: ; ImmutableOopMap {rbp=NarrowOop [0]=Oop [12]=NarrowOop }
+                      ;*if_acmpne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@87 (line 980)
+  0x00000235516b8288: 74c3 88ff 
+
+  0x00000235516b828c: ;   {other}
+  0x00000235516b828c: 0f1f 8400 | 7c08 0017 | ba45 ffff 
+
+  0x00000235516b8298: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8298: ff66 90e8 
+
+  0x00000235516b829c: ; ImmutableOopMap {[0]=Oop [12]=NarrowOop }
+                      ;*ifeq {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@115 (line 986)
+  0x00000235516b829c: 60c3 88ff 
+
+  0x00000235516b82a0: ;   {other}
+  0x00000235516b82a0: 0f1f 8400 | 9008 0018 | ba45 ffff | ff44 8b54 | 2408 4489 | 1424 895c 
+
+  0x00000235516b82b8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b82b8: 2408 90e8 
+
+  0x00000235516b82bc: ; ImmutableOopMap {rbp=Oop [12]=NarrowOop }
+                      ;*if_icmpeq {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@148 (line 990)
+  0x00000235516b82bc: 40c3 88ff 
+
+  0x00000235516b82c0: ;   {other}
+  0x00000235516b82c0: 0f1f 8400 | b008 0019 | ba45 ffff 
+
+  0x00000235516b82cc: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b82cc: ff66 90e8 
+
+  0x00000235516b82d0: ; ImmutableOopMap {rbp=NarrowOop [0]=Oop [12]=NarrowOop }
+                      ;*ifnull {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@180 (line 993)
+  0x00000235516b82d0: 2cc3 88ff 
+
+  0x00000235516b82d4: ;   {other}
+  0x00000235516b82d4: 0f1f 8400 | c408 001a | 488b d0eb | 1248 8bd0 | eb0d 488b | d0eb 0848 | 8bd0 eb03 | 488b d048 
+  0x00000235516b82f4: 83c4 605d 
+
+  0x00000235516b82f8: ;   {runtime_call _rethrow_Java}
+  0x00000235516b82f8: e903 5895 | ffba f6ff 
+
+  0x00000235516b8300: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8300: ffff 90e8 
+
+  0x00000235516b8304: ; ImmutableOopMap {}
+                      ;*invokevirtual bind {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@58 (line 975)
+  0x00000235516b8304: f8c2 88ff 
+
+  0x00000235516b8308: ;   {other}
+  0x00000235516b8308: 0f1f 8400 | f808 001b | baf6 ffff | ff8b e989 
+
+  0x00000235516b8318: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8318: 1c24 90e8 
+
+  0x00000235516b831c: ; ImmutableOopMap {}
+                      ;*invokeinterface glBindTexture {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.GLTexture::bind@11 (line 73)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@58 (line 975)
+  0x00000235516b831c: e0c2 88ff 
+
+  0x00000235516b8320: ;   {other}
+  0x00000235516b8320: 0f1f 8400 | 1009 001c | baf6 ffff | ff41 8beb | 4489 0424 
+
+  0x00000235516b8334: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8334: 6666 90e8 
+
+  0x00000235516b8338: ; ImmutableOopMap {rbp=NarrowOop }
+                      ;*invokevirtual setVertices {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8338: c4c2 88ff 
+
+  0x00000235516b833c: ;   {other}
+  0x00000235516b833c: 0f1f 8400 | 2c09 001d | baf6 ffff | ff41 8beb | 4489 0424 
+
+  0x00000235516b8350: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b8350: 6666 90e8 
+
+  0x00000235516b8354: ; ImmutableOopMap {rbp=NarrowOop }
+                      ;*invokeinterface setVertices {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8354: a8c2 88ff 
+
+  0x00000235516b8358: ;   {other}
+  0x00000235516b8358: 0f1f 8400 | 4809 001e | baf4 ffff | ff48 8b2c | 2448 8944 | 24f8 8b44 | 2408 8904 | 2448 8b44 
+  0x00000235516b8378: 24f8 897c | 2408 4889 | 4c24 1044 | 895c 2418 | 4489 4424 
+
+  0x00000235516b838c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b838c: 1c66 90e8 
+
+  0x00000235516b8390: ; ImmutableOopMap {rbp=Oop [8]=NarrowOop [16]=Oop [24]=NarrowOop }
+                      ;*instanceof {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.utils.BufferUtils::copy@1 (line 54)
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@12 (line 142)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b8390: 6cc2 88ff 
+
+  0x00000235516b8394: ;   {other}
+  0x00000235516b8394: 0f1f 8400 | 8409 001f | baf6 ffff 
+
+  0x00000235516b83a0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b83a0: ff66 90e8 
+
+  0x00000235516b83a4: ; ImmutableOopMap {}
+                      ;*invokevirtual position {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.VertexBufferObject::setVertices@20 (line 143)
+                      ; - com.badlogic.gdx.graphics.Mesh::setVertices@7 (line 330)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@76 (line 977)
+  0x00000235516b83a4: 58c2 88ff 
+
+  0x00000235516b83a8: ;   {other}
+  0x00000235516b83a8: 0f1f 8400 | 9809 0020 | baf6 ffff 
+
+  0x00000235516b83b4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b83b4: ff66 90e8 
+
+  0x00000235516b83b8: ; ImmutableOopMap {}
+                      ;*invokeinterface glEnable {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@138 (line 989)
+  0x00000235516b83b8: 44c2 88ff 
+
+  0x00000235516b83bc: ;   {other}
+  0x00000235516b83bc: 0f1f 8400 | ac09 0021 | baf6 ffff | ff8b eb44 | 8904 2444 | 894c 2404 | 897c 2408 
+
+  0x00000235516b83d8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516b83d8: 6666 90e8 
+
+  0x00000235516b83dc: ; ImmutableOopMap {}
+                      ;*invokeinterface glBlendFuncSeparate {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::flush@170 (line 990)
+  0x00000235516b83dc: 20c2 88ff 
+
+  0x00000235516b83e0: ;   {other}
+  0x00000235516b83e0: 0f1f 8400 | d009 0022 
+
+  0x00000235516b83e8: ;   {internal_word}
+  0x00000235516b83e8: 49ba 917f | 6b51 3502 | 0000 4d89 | 9760 0400 
+
+  0x00000235516b83f8: ;   {runtime_call SafepointBlob}
+  0x00000235516b83f8: 00e9 02d3 
+
+  0x00000235516b83fc: ;   {runtime_call StubRoutines (final stubs)}
+  0x00000235516b83fc: 88ff e85d | c986 ffe9 | b2f8 ffff 
+[Stub Code]
+  0x00000235516b8408: ;   {no_reloc}
+  0x00000235516b8408: 48bb 0000 | 0000 0000 
+
+  0x00000235516b8410: ;   {runtime_call nmethod}
+  0x00000235516b8410: 0000 e9fb 
+
+  0x00000235516b8414: ;   {static_stub}
+  0x00000235516b8414: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x00000235516b8420: ;   {runtime_call nmethod}
+  0x00000235516b8420: 00e9 fbff 
+
+  0x00000235516b8424: ;   {static_stub}
+  0x00000235516b8424: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x00000235516b8430: ;   {runtime_call nmethod}
+  0x00000235516b8430: e9fb ffff 
+
+  0x00000235516b8434: ;   {static_stub}
+  0x00000235516b8434: ff48 bb00 | 0000 0000 
+
+  0x00000235516b843c: ;   {runtime_call nmethod}
+  0x00000235516b843c: 0000 00e9 | fbff ffff 
+
+  0x00000235516b8444: ;   {static_stub}
+  0x00000235516b8444: 48bb 0000 | 0000 0000 
+
+  0x00000235516b844c: ;   {runtime_call nmethod}
+  0x00000235516b844c: 0000 e9fb 
+
+  0x00000235516b8450: ;   {runtime_call ExceptionBlob}
+  0x00000235516b8450: ffff ffe9 | a82f 95ff 
+[Deopt Handler Code]
+  0x00000235516b8458: e800 0000 | 0048 832c 
+
+  0x00000235516b8460: ;   {runtime_call DeoptimizationBlob}
+  0x00000235516b8460: 2405 e939 | c588 fff4 
+[/MachCode]
+
+
+Compiled method (c2) 49814 1316       4       MenuScreen::drawBackground (281 bytes)
+ total in heap  [0x00000235516adf10,0x00000235516b1790] = 14464
+ relocation     [0x00000235516ae070,0x00000235516ae418] = 936
+ constants      [0x00000235516ae420,0x00000235516ae460] = 64
+ main code      [0x00000235516ae460,0x00000235516b00a8] = 7240
+ stub code      [0x00000235516b00a8,0x00000235516b0260] = 440
+ oops           [0x00000235516b0260,0x00000235516b0270] = 16
+ metadata       [0x00000235516b0270,0x00000235516b0330] = 192
+ scopes data    [0x00000235516b0330,0x00000235516b0e08] = 2776
+ scopes pcs     [0x00000235516b0e08,0x00000235516b1408] = 1536
+ dependencies   [0x00000235516b1408,0x00000235516b1448] = 64
+ handler table  [0x00000235516b1448,0x00000235516b16e8] = 672
+ nul chk table  [0x00000235516b16e8,0x00000235516b1790] = 168
+
+
+[Constant Pool]
+             Address          hex4                    hex8      
+  0x00000235516ae420:   0x44200000      0x3f80000044200000      
+  0x00000235516ae424:   0x3f800000                              
+  0x00000235516ae428:   0x43b40000      0x4522f98343b40000      
+  0x00000235516ae42c:   0x4522f983                              
+  0x00000235516ae430:   0x3f000000      0x3e19999a3f000000      
+  0x00000235516ae434:   0x3e19999a                              
+  0x00000235516ae438:   0x40e00000      0x3dcccccd40e00000      
+  0x00000235516ae43c:   0x3dcccccd                              
+  0x00000235516ae440:   0x3f400000      0x415000003f400000      
+  0x00000235516ae444:   0x41500000                              
+  0x00000235516ae448:   0x437a0000      0x3e8f5c29437a0000      
+  0x00000235516ae44c:   0x3e8f5c29                              
+  0x00000235516ae450:   0x44020000      0x42f0000044020000      
+  0x00000235516ae454:   0x42f00000                              
+  0x00000235516ae458:   0x3eae147b      0x3f0ccccd3eae147b      
+  0x00000235516ae45c:   0x3f0ccccd                              
+
+[MachCode]
+[Entry Point]
+  # {method} {0x00000235a86a51f0} 'drawBackground' '()V' in 'MenuScreen'
+  #           [sp+0x90]  (sp of caller)
+  0x00000235516ae460: ;   {no_reloc}
+  0x00000235516ae460: 448b 5208 | 49bb 0000 | 0067 3502 | 0000 4d03 | d349 3bc2 
+
+  0x00000235516ae474: ;   {runtime_call ic_miss_stub}
+  0x00000235516ae474: 0f85 0603 | 89ff 6690 | 0f1f 4000 
+[Verified Entry Point]
+  0x00000235516ae480: 8984 2400 | 80ff ff55 | 4881 ec80 | 0000 0090 | 4181 7f20 | 0100 0000 | 0f85 fd1b | 0000 8b6a 
+  0x00000235516ae4a0: 1c45 8b54 | ec60 4585 | d20f 8409 | 1600 0048 | 8954 2420 | 4d8d 1cec | 4c89 5c24 | 284b 8d14 
+  0x00000235516ae4c0: ;   {section_word}
+  0x00000235516ae4c0: d4c5 fa10 | 158f ffff 
+
+  0x00000235516ae4c8: ;   {section_word}
+  0x00000235516ae4c8: ffc5 fa10 | 057b ffff 
+
+  0x00000235516ae4d0: ;   {section_word}
+  0x00000235516ae4d0: ffc5 fa10 | 0d73 ffff 
+
+  0x00000235516ae4d8: ;   {section_word}
+  0x00000235516ae4d8: ffc5 fa10 | 1d43 ffff 
+
+  0x00000235516ae4e0: ;   {optimized virtual_call}
+  0x00000235516ae4e0: ff66 90e8 
+
+  0x00000235516ae4e4: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [40]=Oop }
+                      ;*invokevirtual set {reexecute=0 rethrow=0 return_oop=1}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@9 (line 222)
+                      ; - MenuScreen::drawBackground@14 (line 126)
+  0x00000235516ae4e4: 18ab 0000 
+
+  0x00000235516ae4e8: ;   {other}
+  0x00000235516ae4e8: 0f1f 8400 | d805 0000 | 458b 5cec | 6045 85db | 0f84 ce15 | 0000 4b8d 
+
+  0x00000235516ae500: ;   {optimized virtual_call}
+  0x00000235516ae500: 14dc 90e8 
+
+  0x00000235516ae504: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [40]=Oop }
+                      ;*invokevirtual toFloatBits {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@18 (line 223)
+                      ; - MenuScreen::drawBackground@14 (line 126)
+  0x00000235516ae504: 58c4 0000 
+
+  0x00000235516ae508: ;   {other}
+  0x00000235516ae508: 0f1f 8400 | f805 0001 | c4c1 7a11 | 44ec 2833 | ff45 33c9 | c5d8 57e4 | 33c9 e9cb | 0100 0066 
+  0x00000235516ae528: 0f1f 8400 | 0000 0000 | 41c1 e305 | 418d 6b20 | c5d2 2aed | 448b db4c | 8b54 2420 | 418b 5a1c 
+  0x00000235516ae548: 418b 7224 | 85db 0f84 | 7c10 0000 
+
+  0x00000235516ae554: ; implicit exception: dispatches to 0x00000235516afe2a
+  0x00000235516ae554: 458b 54f4 | 2847 8b44 | d408 4b8d | 04d4 4d8d | 2cf4 498d 
+
+  0x00000235516ae568: ;   {metadata('com/badlogic/gdx/graphics/glutils/FileTextureData')}
+  0x00000235516ae568: 14dc 4181 | f8a8 0f08 | 010f 8589 | 0100 008b | 400c 478b | 44d4 08c5 | ea2a d04b 
+
+  0x00000235516ae584: ;   {metadata('com/badlogic/gdx/graphics/glutils/FileTextureData')}
+  0x00000235516ae584: 8d04 d441 | 81f8 a80f | 0801 0f85 | 1702 0000 | 8b40 1045 | 0fb6 54dc | 3845 85d2 | 0f84 e610 
+  0x00000235516ae5a4: 0000 458b | 44dc 4845 | 8b54 dc44 | c5e2 2ad8 | 413b f00f | 8590 0200 | 0043 8b44 | d40c 458b 
+  0x00000235516ae5c4: 44dc 0c44 | 3bc0 0f84 | e410 0000 
+
+  0x00000235516ae5d0: ; implicit exception: dispatches to 0x00000235516afe50
+  0x00000235516ae5d0: 438b 54d4 | 0cc4 c17a | 104c dc28 | c5ea 58c5 | c5e2 58dc | 443b c20f | 8303 1000 | 0041 8d40 
+  0x00000235516ae5f0: 134b 8d34 | d4c4 a17a | 116c 8610 | 3bc2 0f83 | 3c10 0000 | 4d8b 9750 | 0400 0083 | c520 418d 
+  0x00000235516ae610: 5014 4189 | 54dc 0cc5 | ea2a d54d | 63c0 c4a1 | 7a11 6486 | 14c4 a17a | 114c 8618 | 4689 6486 
+  0x00000235516ae630: 1c42 c744 | 8620 0000 | 803f c4a1 | 7a11 6c86 | 24c4 a17a | 115c 8628 | c4a1 7a11 | 4c86 2c46 
+  0x00000235516ae650: 8964 8630 | 4689 6486 | 34c4 a17a | 1144 8638 | c4a1 7a11 | 5c86 3cc4 | a17a 114c | 8640 42c7 
+  0x00000235516ae670: 4486 4400 | 0080 3f46 | 8964 8648 | c4a1 7a11 | 4486 4cc4 
+
+  0x00000235516ae684: ;   {no_reloc}
+  0x00000235516ae684: a17a 1164 | 8650 c4a1 | 7a11 4c86 | 5442 c744 | 8658 0000 | 803f 42c7 | 4486 5c00 | 0080 3f41 
+  0x00000235516ae6a4: ; ImmutableOopMap {[32]=Oop }
+                      ;*goto {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) MenuScreen::drawBackground@67 (line 128)
+                      ;   {poll}
+  0x00000235516ae6a4: 8d5b 0141 
+
+  0x00000235516ae6a8: ;   {section_word}
+  0x00000235516ae6a8: 8502 c5fa | 100d 6efd | ffff c5f8 | 2eca 0f87 | 74fe ffff | 4d8b 9f50 | 0400 0083 | c120 418d 
+  0x00000235516ae6c8: ; ImmutableOopMap {[32]=Oop }
+                      ;*goto {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) MenuScreen::drawBackground@73 (line 127)
+                      ;   {poll}
+  0x00000235516ae6c8: 5901 4185 | 03c5 fa2a 
+
+  0x00000235516ae6d0: ;   {section_word}
+  0x00000235516ae6d0: c1c5 fa10 | 0d4f fdff | ffc5 f82e | c80f 866a | 0500 0041 | c1e1 0541 | 8d49 20c5 | da2a e144 
+  0x00000235516ae6f0: 8bcb 4533 | dbc5 d057 | ed33 ede9 | 3ffe ffff 
+
+  0x00000235516ae700: ;   {metadata('com/badlogic/gdx/graphics/glutils/PixmapTextureData')}
+  0x00000235516ae700: 4181 f8a0 | 5f08 010f | 85cb 1100 | 0044 8b40 | 1045 85c0 | 0f84 8411 | 0000 4889 | 5424 584c 
+  0x00000235516ae720: 896c 2450 | 8974 2448 | 895c 2444 | 896c 2440 | c5fa 116c | 243c 4489 | 5c24 3889 | 4c24 34c5 
+  0x00000235516ae740: fa11 6424 | 3044 894c | 242c 897c | 2428 4b8d | 14c4 498b 
+
+  0x00000235516ae754: ;   {optimized virtual_call}
+  0x00000235516ae754: ed66 90e8 
+
+  0x00000235516ae758: ; ImmutableOopMap {rbp=Oop [32]=Oop [68]=NarrowOop [72]=NarrowOop [80]=Oop [88]=Oop }
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getWidth@4 (line 55)
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516ae758: 2403 89ff 
+
+  0x00000235516ae75c: ;   {other}
+  0x00000235516ae75c: 0f1f 8400 | 4c08 0004 | 8b74 2448 | 458b 54f4 | 2845 85d2 | 0f84 4e11 | 0000 8b7c | 2428 448b 
+  0x00000235516ae77c: 4c24 2cc5 | fa10 6424 | 308b 4c24 | 3444 8b5c | 2438 c5fa | 106c 243c | 8b6c 2440 | 8b5c 2444 
+  0x00000235516ae79c: 4c8b 6c24 | 5048 8b54 | 2458 e9cf 
+
+  0x00000235516ae7a8: ;   {metadata('com/badlogic/gdx/graphics/glutils/PixmapTextureData')}
+  0x00000235516ae7a8: fdff ff41 | 81f8 a05f | 0801 0f85 | 5c11 0000 | 448b 5010 | 4585 d20f | 84eb 1000 | 00c5 fa11 
+  0x00000235516ae7c8: 5424 5848 | 8954 2450 | 4c89 6c24 | 4889 7424 | 4489 5c24 | 4089 6c24 | 3cc5 fa11 | 6c24 3844 
+  0x00000235516ae7e8: 895c 2434 | 894c 2430 | c5fa 1164 | 242c 4489 | 4c24 288b | ef4b 8d14 
+
+  0x00000235516ae800: ;   {optimized virtual_call}
+  0x00000235516ae800: d466 90e8 
+
+  0x00000235516ae804: ; ImmutableOopMap {[32]=Oop [64]=NarrowOop [68]=NarrowOop [72]=Oop [80]=Oop }
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getHeight@4 (line 60)
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@10 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516ae804: 7802 89ff 
+
+  0x00000235516ae808: ;   {other}
+  0x00000235516ae808: 0f1f 8400 | f808 0005 | 8bfd 448b | 4c24 28c5 | fa10 6424 | 2c8b 4c24 | 3044 8b5c | 2434 c5fa 
+  0x00000235516ae828: 106c 2438 | 8b6c 243c | 8b5c 2440 | 8b74 2444 | 4c8b 6c24 | 4848 8b54 | 2450 c5fa | 1054 2458 
+  0x00000235516ae848: e94a fdff | ffc5 fa11 | 5c24 6444 | 8954 2460 | c5fa 1154 | 244c 4889 | 5424 584c | 896c 2450 
+  0x00000235516ae868: 8974 2448 | 895c 2444 | 896c 2440 | c5fa 116c | 243c 4489 | 5c24 3889 | 4c24 34c5 | fa11 6424 
+  0x00000235516ae888: 3044 894c | 242c 897c | 2428 488b 
+
+  0x00000235516ae894: ;   {optimized virtual_call}
+  0x00000235516ae894: ea66 90e8 
+
+  0x00000235516ae898: ; ImmutableOopMap {rbp=Oop [32]=Oop [68]=NarrowOop [72]=NarrowOop [80]=Oop [88]=Oop [96]=NarrowOop }
+                      ;*invokevirtual flush {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@1 (line 1090)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516ae898: 0494 0000 
+
+  0x00000235516ae89c: ;   {other}
+  0x00000235516ae89c: 0f1f 8400 | 8c09 0006 | 4180 7f40 | 000f 8587 | 0c00 0044 | 8b44 2444 | 448b 5c24 | 4847 895c 
+  0x00000235516ae8bc: c448 4c8b | 4c24 504d | 8bd1 488b | dd4c 8bdb | 4d33 d349 | c1ea 164d | 85d2 0f84 | 500c 0000 
+  0x00000235516ae8dc: 49c1 eb09 | 48b9 0020 | 4f57 3502 | 0000 4903 | cb80 3902 | 0f85 7d0c | 0000 4489 | 4424 4448 
+  0x00000235516ae8fc: 8beb 4c89 | 4c24 5049 
+
+  0x00000235516ae904: ;   {optimized virtual_call}
+  0x00000235516ae904: 8bd1 90e8 
+
+  0x00000235516ae908: ; ImmutableOopMap {rbp=Oop [32]=Oop [68]=NarrowOop [80]=Oop [96]=NarrowOop }
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@12 (line 1092)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516ae908: d42c ffff 
+
+  0x00000235516ae90c: ;   {other}
+  0x00000235516ae90c: 0f1f 8400 | fc09 0007 | c5fa 2ac0 
+
+  0x00000235516ae918: ;   {section_word}
+  0x00000235516ae918: c5fa 100d | 04fb ffff | c5f2 5ec8 | 448b 5c24 | 44c4 817a | 114c dc10 | 488b 5424 
+
+  0x00000235516ae934: ;   {optimized virtual_call}
+  0x00000235516ae934: 5066 90e8 
+
+  0x00000235516ae938: ; ImmutableOopMap {rbp=Oop [32]=Oop [68]=NarrowOop [96]=NarrowOop }
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@23 (line 1093)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516ae938: a430 ffff 
+
+  0x00000235516ae93c: ;   {other}
+  0x00000235516ae93c: 0f1f 8400 | 2c0a 0008 | 8b5c 2444 | 458b 44dc | 0cc5 fa2a 
+
+  0x00000235516ae950: ;   {section_word}
+  0x00000235516ae950: c0c5 fa10 | 0dcb faff | ffc5 f25e | c8c4 c17a | 114c dc14 | 8b7c 2428 | 448b 4c24 | 2cc5 fa10 
+  0x00000235516ae970: 6424 308b | 4c24 3444 | 8b5c 2438 | c5fa 106c | 243c 8b6c | 2440 c5fa | 1054 244c | 448b 5424 
+  0x00000235516ae990: 60c5 fa10 | 5c24 64e9 | 34fc ffff 
+
+  0x00000235516ae99c: ;   {section_word}
+  0x00000235516ae99c: c5fa 1015 | acfa ffff | c5fa 1154 | 2440 448b | 5c24 2cc4 | 817a 1144 | dc28 4c8b | 5424 2045 
+  0x00000235516ae9bc: 8b4a 2847 | 8b5c cc28 
+
+  0x00000235516ae9c4: ; implicit exception: dispatches to 0x00000235516afeac
+  0x00000235516ae9c4: 438b 7cdc | 0841 8b4a | 1c4f 8d14 | dc4b 8d1c 
+
+  0x00000235516ae9d4: ;   {metadata('com/badlogic/gdx/graphics/glutils/FileTextureData')}
+  0x00000235516ae9d4: cc81 ffa8 | 0f08 010f | 8558 0600 | 0041 8b42 | 0c45 8bd1 | 438b 6cd4 | 2845 8b5c | ec08 4d8d 
+  0x00000235516ae9f4: 14ec c5f2 
+
+  0x00000235516ae9f8: ;   {section_word}
+  0x00000235516ae9f8: 2ac8 c5f2 | 5905 2efa | ffff c5fa | 104c 2440 | c5f2 5cc0 
+
+  0x00000235516aea0c: ;   {metadata('com/badlogic/gdx/graphics/glutils/FileTextureData')}
+  0x00000235516aea0c: 4181 fba8 | 0f08 010f | 8589 0600 | 0041 8b42 | 10c5 ea2a 
+
+  0x00000235516aea20: ;   {section_word}
+  0x00000235516aea20: d0c5 ea59 | 0d07 faff 
+
+  0x00000235516aea28: ;   {section_word}
+  0x00000235516aea28: ffc5 fa10 | 1d17 faff | ffc5 e25c | e185 c90f | 8443 0f00 | 0043 8b6c | cc28 458b | 54ec 084d 
+  0x00000235516aea48: 8d1c ec49 
+
+  0x00000235516aea4c: ;   {metadata('com/badlogic/gdx/graphics/glutils/FileTextureData')}
+  0x00000235516aea4c: 8d3c cc41 | 81fa a80f | 0801 0f85 | b306 0000 | 418b 430c | 458b 5cec | 084d 8d14 | ecc5 f22a 
+  0x00000235516aea6c: ;   {metadata('com/badlogic/gdx/graphics/glutils/FileTextureData')}
+  0x00000235516aea6c: c841 81fb | a80f 0801 | 0f85 1607 | 0000 418b | 4210 410f | b66c cc38 | 85ed 0f84 | cb0f 0000 
+  0x00000235516aea8c: 458b 54cc | 4845 8b5c | cc44 c5e2 | 2ad8 453b | ca0f 857d | 0700 0043 | 8b74 dc0c | 458b 54cc 
+  0x00000235516aeaac: 0c44 3bd6 | 0f84 ba0f | 0000 438b | 5cdc 0cc4 | c17a 1054 | cc28 c5fa | 58e9 c5da | 58cb 443b 
+  0x00000235516aeacc: d30f 83d1 | 0e00 0041 | 8d7a 134f | 8d0c dcc4 | 817a 1144 | 9110 3bfb | 0f83 020f | 0000 4d63 
+  0x00000235516aeaec: dac4 817a | 1164 9914 | c481 7a11 | 5499 1847 | 8964 991c | 43c7 4499 | 2000 0080 | 3fc4 817a 
+  0x00000235516aeb0c: 1144 9924 | c481 7a11 | 4c99 28c4 | 817a 1154 | 992c 4789 | 6499 3047 | 8964 9934 | c481 7a11 
+  0x00000235516aeb2c: 6c99 38c4 | 817a 114c | 993c c481 | 7a11 5499 | 4043 c744 | 9944 0000 | 803f 4789 | 6499 48c4 
+  0x00000235516aeb4c: 817a 116c | 994c c481 | 7a11 6499 | 50c4 817a | 1154 9954 | 43c7 4499 | 5800 0080 | 3f43 c744 
+  0x00000235516aeb6c: ;   {no_reloc}
+  0x00000235516aeb6c: 995c 0000 | 803f 4183 | c214 4589 | 54cc 0c41 | ffc0 4183 | f802 0f8c | b200 0000 | 4c8b 5424 
+  0x00000235516aeb8c: 2045 8b52 | 1c45 85d2 | 0f84 3210 | 0000 4b8d | 14d4 41b8 | 0203 0000 | 41b9 0303 | 0000 bf02 
+  0x00000235516aebac: 0300 00be | 0303 0000 
+
+  0x00000235516aebb4: ;   {optimized virtual_call}
+  0x00000235516aebb4: 6666 90e8 
+
+  0x00000235516aebb8: ; ImmutableOopMap {[32]=Oop }
+                      ;*invokevirtual setBlendFunctionSeparate {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setBlendFunction@5 (line 1014)
+                      ; - MenuScreen::drawBackground@267 (line 145)
+  0x00000235516aebb8: 6481 0100 
+
+  0x00000235516aebbc: ;   {other}
+  0x00000235516aebbc: 0f1f 8400 | ac0c 0009 | 4c8b 5424 | 2045 8b42 | 1c47 8b5c | c460 4585 | db0f 8405 | 1000 004b 
+  0x00000235516aebdc: 8d2c c444 | 8944 2420 | 4b8d 14dc 
+
+  0x00000235516aebe8: ;   {oop(a 'com/badlogic/gdx/graphics/Color'{0x00000006256ff040})}
+  0x00000235516aebe8: 49b8 40f0 | 6f25 0600 
+
+  0x00000235516aebf0: ;   {optimized virtual_call}
+  0x00000235516aebf0: 0000 90e8 
+
+  0x00000235516aebf4: ; ImmutableOopMap {rbp=Oop [32]=NarrowOop }
+                      ;*invokevirtual set {reexecute=0 rethrow=0 return_oop=1}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@5 (line 216)
+                      ; - MenuScreen::drawBackground@277 (line 146)
+  0x00000235516aebf4: 48b7 ffff 
+
+  0x00000235516aebf8: ;   {other}
+  0x00000235516aebf8: 0f1f 8400 | e80c 000a 
+
+  0x00000235516aec00: ;   {oop(a 'com/badlogic/gdx/graphics/Color'{0x00000006256ff040})}
+  0x00000235516aec00: 48ba 40f0 | 6f25 0600 
+
+  0x00000235516aec08: ;   {optimized virtual_call}
+  0x00000235516aec08: 0000 90e8 
+
+  0x00000235516aec0c: ; ImmutableOopMap {rbp=Oop [32]=NarrowOop }
+                      ;*invokevirtual toFloatBits {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@11 (line 217)
+                      ; - MenuScreen::drawBackground@277 (line 146)
+  0x00000235516aec0c: 50bd 0000 
+
+  0x00000235516aec10: ;   {other}
+  0x00000235516aec10: 0f1f 8400 | 000d 000b | 448b 5424 | 20c4 817a | 1144 d428 | 4881 c480 | 0000 005d 
+
+  0x00000235516aec2c: ;   {poll_return}
+  0x00000235516aec2c: 493b a748 | 0400 000f | 874c 1400 | 00c3 c4c1 | 7a2a c0c5 | fa58 c844 | 8944 2428 | e9bf 0200 
+  0x00000235516aec4c: 004c 8b54 | 2420 458b | 421c 478b | 5cc4 6045 | 85db 0f84 | 7c0e 0000 | 897c 2428 | 4b8d 14dc 
+  0x00000235516aec6c: 4b8d 2cc4 | 4489 4424 
+
+  0x00000235516aec74: ;   {section_word}
+  0x00000235516aec74: 2cc5 fa10 | 1ddf f7ff | ffc5 f857 | c0c5 f057 | c9c5 e857 
+
+  0x00000235516aec88: ;   {optimized virtual_call}
+  0x00000235516aec88: d266 90e8 
+
+  0x00000235516aec8c: ; ImmutableOopMap {rbp=Oop [32]=Oop [44]=NarrowOop }
+                      ;*invokevirtual set {reexecute=0 rethrow=0 return_oop=1}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@9 (line 222)
+                      ; - MenuScreen::drawBackground@86 (line 133)
+  0x00000235516aec8c: 70a3 0000 
+
+  0x00000235516aec90: ;   {other}
+  0x00000235516aec90: 0f1f 8400 | 800d 000c | 448b 5c24 | 2c47 8b54 | dc60 4585 | d20f 8449 | 0e00 004b 
+
+  0x00000235516aecac: ;   {optimized virtual_call}
+  0x00000235516aecac: 8d14 d4e8 
+
+  0x00000235516aecb0: ; ImmutableOopMap {rbp=Oop [32]=Oop [44]=NarrowOop }
+                      ;*invokevirtual toFloatBits {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@18 (line 223)
+                      ; - MenuScreen::drawBackground@86 (line 133)
+  0x00000235516aecb0: acbc 0000 
+
+  0x00000235516aecb4: ;   {other}
+  0x00000235516aecb4: 0f1f 8400 | a40d 000d | 448b 5c24 | 2cc4 817a | 1144 dc28 | 4c8b 5424 | 2045 8b42 | 2c41 8b4a 
+  0x00000235516aecd4: 1c41 0fb6 | 6ccc 3885 | ed0f 8411 | 0f00 0045 | 8b5c cc44 | 453b 44cc | 480f 8546 | 0600 0047 
+  0x00000235516aecf4: 8b44 dc0c | 458b 54cc | 0c45 3bd0 | 0f84 160f | 0000 478b | 44dc 0cc4 | c17a 1044 | cc28 453b 
+  0x00000235516aed14: d00f 83ed | 0d00 0045 | 8d4a 134b | 8d1c dc46 | 8964 9310 | 453b c80f | 8303 0e00 | 004c 8b5c 
+  0x00000235516aed34: 2420 418b | 7b1c 458b | 432c 458d | 5a14 4589 | 5ccc 0c4d | 63d2 4689 | 6493 14c4 | a17a 1144 
+  0x00000235516aed54: 9318 4689 | 6493 1c42 | c744 9320 | 0000 803f | 4689 6493 | 2442 c744 | 9328 0000 | 2042 c4a1 
+  0x00000235516aed74: 7a11 4493 | 2c46 8964 | 9330 4689 | 6493 3442 | c744 9338 | 0000 2044 | 42c7 4493 | 3c00 0020 
+  0x00000235516aed94: 42c4 a17a | 1144 9340 | 42c7 4493 | 4400 0080 | 3f46 8964 | 9348 42c7 | 4493 4c00 
+
+  0x00000235516aedb0: ;   {no_reloc}
+  0x00000235516aedb0: 0020 4446 | 8964 9350 | c4a1 7a11 | 4493 5442 | c744 9358 | 0000 803f | 42c7 4493 | 5c00 0080 
+  0x00000235516aedd0: 3f41 0fb6 | 6cfc 3885 | ed0f 8429 | 0e00 0045 | 8b4c fc44 | 453b 44fc | 480f 8545 | 0600 0047 
+  0x00000235516aedf0: 8b5c cc0c | 458b 54fc | 0c45 3bd3 | 0f84 460e | 0000 478b | 5ccc 0cc4 | c17a 104c | fc28 453b 
+  0x00000235516aee10: d30f 8349 | 0d00 0045 | 8d42 134b | 8d0c cc46 | 8964 9110 | 453b c30f | 835f 0d00 | 004c 8b5c 
+  0x00000235516aee30: 2420 458b | 5b1c 458d | 4a14 4589 | 4cfc 0c4d | 63d2 42c7 | 4491 1400 | 00a0 43c4 | a17a 114c 
+  0x00000235516aee50: 9118 4689 | 6491 1c42 | c744 9120 | 0000 803f | 4689 6491 | 2442 c744 | 9128 0000 | b443 c4a1 
+  0x00000235516aee70: 7a11 4c91 | 2c46 8964 | 9130 4689 | 6491 3442 | c744 9138 | 0000 2044 | 42c7 4491 | 3c00 00b4 
+  0x00000235516aee90: 43c4 a17a | 114c 9140 | 42c7 4491 | 4400 0080 | 3f46 8964 | 9148 42c7 | 4491 4c00 | 0020 4442 
+  0x00000235516aeeb0: ;   {no_reloc}
+  0x00000235516aeeb0: c744 9150 | 0000 a043 | c4a1 7a11 | 4c91 5442 | c744 9158 | 0000 803f | 42c7 4491 | 5c00 0080 
+  0x00000235516aeed0: 3f45 85db | 0f84 de0c | 0000 4b8d | 14dc 41b8 | 0203 0000 | 41b9 0100 | 0000 bf02 | 0300 00be 
+  0x00000235516aeef0: 0100 0000 
+
+  0x00000235516aeef4: ;   {optimized virtual_call}
+  0x00000235516aeef4: 6666 90e8 
+
+  0x00000235516aeef8: ; ImmutableOopMap {[32]=Oop }
+                      ;*invokevirtual setBlendFunctionSeparate {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setBlendFunction@5 (line 1014)
+                      ; - MenuScreen::drawBackground@135 (line 138)
+  0x00000235516aeef8: 247e 0100 
+
+  0x00000235516aeefc: ;   {other}
+  0x00000235516aeefc: 0f1f 8400 | ec0f 000e | c5f0 57c9 | c5f8 57c0 | 4c8b 5424 | 2045 8b4a | 1cc4 c17a 
+
+  0x00000235516aef18: ;   {section_word}
+  0x00000235516aef18: 105a 0cc5 | e259 1515 
+
+  0x00000235516aef20: ;   {section_word}
+  0x00000235516aef20: f5ff ffc5 | e259 2519 | f5ff ffc5 | ea58 c9c5 
+
+  0x00000235516aef30: ;   {section_word}
+  0x00000235516aef30: da58 d0c5 | f259 05f1 
+
+  0x00000235516aef38: ;   {section_word}
+  0x00000235516aef38: f4ff ffc5 | ea59 15e9 | f4ff ffc5 | 7a2c d041 | 81fa 0000 | 0080 0f84 | 1c11 0000 | c57a 2cda 
+  0x00000235516aef58: 4181 fb00 | 0000 800f | 84f6 1000 | 0041 81e2 | ff3f 0000 
+
+  0x00000235516aef6c: ;   {oop([F{0x0000000624514de0})}
+  0x00000235516aef6c: 49b8 e04d | 5124 0600 
+
+  0x00000235516aef74: ;   {section_word}
+  0x00000235516aef74: 0000 c5fa | 1005 b6f4 | ffff c481 | 7a59 4c90 
+
+  0x00000235516aef84: ;   {section_word}
+  0x00000235516aef84: 10c5 f258 | 05b3 f4ff | ff41 81e3 | ff3f 0000 
+
+  0x00000235516aef94: ;   {oop([F{0x0000000624514de0})}
+  0x00000235516aef94: 49ba e04d | 5124 0600 
+
+  0x00000235516aef9c: ;   {section_word}
+  0x00000235516aef9c: 0000 c5fa | 1015 96f4 | ffff c481 | 6a59 4c9a | 10c5 fa58 | d947 8b5c | cc60 4585 | db0f 8495 
+  0x00000235516aefbc: 0900 004b | 8d2c cc44 | 894c 242c | 4b8d 14dc 
+
+  0x00000235516aefcc: ;   {section_word}
+  0x00000235516aefcc: c5fa 1005 | 50f4 ffff 
+
+  0x00000235516aefd4: ;   {section_word}
+  0x00000235516aefd4: c5fa 100d | 48f4 ffff 
+
+  0x00000235516aefdc: ;   {section_word}
+  0x00000235516aefdc: c5fa 1015 | 40f4 ffff 
+
+  0x00000235516aefe4: ;   {optimized virtual_call}
+  0x00000235516aefe4: 6666 90e8 
+
+  0x00000235516aefe8: ; ImmutableOopMap {rbp=Oop [32]=Oop [44]=NarrowOop }
+                      ;*invokevirtual set {reexecute=0 rethrow=0 return_oop=1}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@9 (line 222)
+                      ; - MenuScreen::drawBackground@197 (line 141)
+  0x00000235516aefe8: 14a0 0000 
+
+  0x00000235516aefec: ;   {other}
+  0x00000235516aefec: 0f1f 8400 | dc10 000f | 448b 5424 | 2c47 8b5c | d460 4585 | db0f 8465 | 0900 004b 
+
+  0x00000235516af008: ;   {optimized virtual_call}
+  0x00000235516af008: 8d14 dce8 
+
+  0x00000235516af00c: ; ImmutableOopMap {rbp=Oop [32]=Oop [44]=NarrowOop }
+                      ;*invokevirtual toFloatBits {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@18 (line 223)
+                      ; - MenuScreen::drawBackground@197 (line 141)
+  0x00000235516af00c: 50b9 0000 
+
+  0x00000235516af010: ;   {other}
+  0x00000235516af010: 0f1f 8400 | 0011 0010 | 448b 4424 | 2845 85c0 | 0f85 76f9 
+
+  0x00000235516af024: ;   {section_word}
+  0x00000235516af024: ffff c5fa | 100d 26f4 | ffff c5fa | 114c 2440 | e971 f9ff 
+
+  0x00000235516af038: ;   {metadata('com/badlogic/gdx/graphics/glutils/PixmapTextureData')}
+  0x00000235516af038: ff81 ffa0 | 5f08 010f | 85a7 0c00 | 0045 8b52 | 1045 85d2 | 0f84 220c | 0000 4889 | 5c24 3889 
+  0x00000235516af058: 4c24 3044 | 894c 242c | 488b 6c24 | 204b 8d14 
+
+  0x00000235516af068: ;   {optimized virtual_call}
+  0x00000235516af068: d466 90e8 
+
+  0x00000235516af06c: ; ImmutableOopMap {rbp=Oop [44]=NarrowOop [48]=NarrowOop [56]=Oop }
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getWidth@4 (line 55)
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - MenuScreen::drawBackground@227 (line 143)
+  0x00000235516af06c: 10fa 88ff 
+
+  0x00000235516af070: ;   {other}
+  0x00000235516af070: 0f1f 8400 | 6011 0011 | 4889 6c24 | 2044 8b55 | 2845 85d2 | 0f84 3a0c | 0000 448b | 4424 2844 
+  0x00000235516af090: 8b4c 242c | 8b4c 2430 | 488b 5c24 | 38e9 46f9 
+
+  0x00000235516af0a0: ;   {metadata('com/badlogic/gdx/graphics/glutils/PixmapTextureData')}
+  0x00000235516af0a0: ffff 4181 | fba0 5f08 | 010f 8575 | 0c00 0045 | 8b52 1045 | 85d2 0f84 | cc0b 0000 | c5fa 1144 
+  0x00000235516af0c0: 2434 4889 | 5c24 3889 | 4c24 3044 | 894c 242c | 4489 4424 | 2848 8b6c | 2420 4b8d 
+
+  0x00000235516af0dc: ;   {optimized virtual_call}
+  0x00000235516af0dc: 14d4 90e8 
+
+  0x00000235516af0e0: ; ImmutableOopMap {rbp=Oop [44]=NarrowOop [48]=NarrowOop [56]=Oop }
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getHeight@4 (line 60)
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - MenuScreen::drawBackground@241 (line 143)
+  0x00000235516af0e0: 9cf9 88ff 
+
+  0x00000235516af0e4: ;   {other}
+  0x00000235516af0e4: 0f1f 8400 | d411 0012 | 4889 6c24 | 2044 8b44 | 2428 448b | 4c24 2c8b | 4c24 3048 | 8b5c 2438 
+  0x00000235516af104: c5fa 1044 | 2434 e90e 
+
+  0x00000235516af10c: ;   {metadata('com/badlogic/gdx/graphics/glutils/PixmapTextureData')}
+  0x00000235516af10c: f9ff ff41 | 81fa a05f | 0801 0f85 | 300c 0000 | 458b 5310 | 4585 d20f | 8473 0b00 | 0048 897c 
+  0x00000235516af12c: 2440 c5fa | 1164 243c | c5fa 1144 | 2438 4889 | 5c24 3089 | 4c24 2c41 | 8be9 4489 | 4424 284b 
+  0x00000235516af14c: ;   {optimized virtual_call}
+  0x00000235516af14c: 8d14 d4e8 
+
+  0x00000235516af150: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [44]=NarrowOop [48]=Oop [64]=Oop }
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getWidth@4 (line 55)
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516af150: 2cf9 88ff 
+
+  0x00000235516af154: ;   {other}
+  0x00000235516af154: 0f1f 8400 | 4412 0013 | 448b cd43 | 8b6c cc28 | 85ed 0f84 | 6c0b 0000 | 448b 4424 | 288b 4c24 
+  0x00000235516af174: 2c48 8b5c | 2430 c5fa | 1044 2438 | c5fa 1064 | 243c 488b | 7c24 40e9 | d0f8 ffff 
+
+  0x00000235516af190: ;   {metadata('com/badlogic/gdx/graphics/glutils/PixmapTextureData')}
+  0x00000235516af190: 4181 fba0 | 5f08 010f | 85db 0b00 | 0045 8b5a | 1045 85db | 0f84 060b | 0000 c5fa | 114c 2444 
+  0x00000235516af1b0: 4889 7c24 | 48c5 fa11 | 6424 40c5 | fa11 4424 | 3448 895c | 2438 894c | 2430 4489 | 4c24 2c44 
+  0x00000235516af1d0: 8944 2428 | 488b 6c24 | 204b 8d14 
+
+  0x00000235516af1dc: ;   {optimized virtual_call}
+  0x00000235516af1dc: dc66 90e8 
+
+  0x00000235516af1e0: ; ImmutableOopMap {rbp=Oop [44]=NarrowOop [48]=NarrowOop [56]=Oop [72]=Oop }
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getHeight@4 (line 60)
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@10 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516af1e0: 9cf8 88ff 
+
+  0x00000235516af1e4: ;   {other}
+  0x00000235516af1e4: 0f1f 8400 | d412 0014 | 4889 6c24 | 2044 8b44 | 2428 448b | 4c24 2c8b | 4c24 3048 | 8b5c 2438 
+  0x00000235516af204: c5fa 1044 | 2434 c5fa | 1064 2440 | 488b 7c24 | 48c5 fa10 | 4c24 44e9 | 5ef8 ffff | c5fa 115c 
+  0x00000235516af224: 244c 4489 | 5c24 48c5 | fa11 4c24 | 4448 8bef | c5fa 1164 | 2440 c5fa | 1144 2434 | 4889 5c24 
+  0x00000235516af244: 3889 4c24 | 3044 894c | 242c 4489 | 4424 2848 
+
+  0x00000235516af254: ;   {optimized virtual_call}
+  0x00000235516af254: 8bd7 90e8 
+
+  0x00000235516af258: ; ImmutableOopMap {rbp=Oop [32]=Oop [44]=NarrowOop [48]=NarrowOop [56]=Oop [72]=NarrowOop }
+                      ;*invokevirtual flush {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@1 (line 1090)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516af258: 448a 0000 
+
+  0x00000235516af25c: ;   {other}
+  0x00000235516af25c: 0f1f 8400 | 4c13 0015 | 4180 7f40 | 000f 8591 | 0400 008b | 5c24 3044 | 8b54 242c | 4589 54dc 
+  0x00000235516af27c: 4848 8bf5 | 4c8b d648 | 8b7c 2438 | 4c8b df4d | 33da 49c1 | eb16 4d85 | db74 1a49 | c1ea 0948 
+  0x00000235516af29c: b900 204f | 5735 0200 | 0049 03ca | 8039 020f | 858b 0400 | 0048 8974 | 2450 8beb 
+
+  0x00000235516af2b8: ;   {optimized virtual_call}
+  0x00000235516af2b8: 488b d7e8 
+
+  0x00000235516af2bc: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [56]=Oop [72]=NarrowOop [80]=Oop }
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@12 (line 1092)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516af2bc: 2023 ffff 
+
+  0x00000235516af2c0: ;   {other}
+  0x00000235516af2c0: 0f1f 8400 | b013 0016 | c5f2 2ac8 
+
+  0x00000235516af2cc: ;   {section_word}
+  0x00000235516af2cc: c5fa 1015 | 50f1 ffff | c5ea 5ec1 | c4c1 7a11 | 44ec 1048 | 8b54 2438 
+
+  0x00000235516af2e4: ;   {optimized virtual_call}
+  0x00000235516af2e4: 6666 90e8 
+
+  0x00000235516af2e8: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [72]=NarrowOop [80]=Oop }
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@23 (line 1093)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516af2e8: f426 ffff 
+
+  0x00000235516af2ec: ;   {other}
+  0x00000235516af2ec: 0f1f 8400 | dc13 0017 | 8bcd 458b | 54cc 0cc5 
+
+  0x00000235516af2fc: ;   {section_word}
+  0x00000235516af2fc: f22a c8c5 | fa10 151d | f1ff ffc5 | ea5e c1c4 | c17a 1144 | cc14 448b | 4424 28c5 | fa10 4424 
+  0x00000235516af31c: 34c5 fa10 | 6424 40c5 | fa10 4c24 | 4444 8b5c | 2448 c5fa | 105c 244c | e97d f7ff | ff44 895c 
+  0x00000235516af33c: 2434 4d8d | 14cc 4c89 | 5424 3889 | 4c24 3049 | 8be8 48c1 | e503 4489 | 4424 2c49 
+
+  0x00000235516af358: ;   {optimized virtual_call}
+  0x00000235516af358: 8bd2 90e8 
+
+  0x00000235516af35c: ; ImmutableOopMap {rbp=Oop [32]=Oop [44]=NarrowOop [48]=NarrowOop [52]=NarrowOop [56]=Oop }
+                      ;*invokevirtual flush {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@1 (line 1090)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516af35c: 4089 0000 
+
+  0x00000235516af360: ;   {other}
+  0x00000235516af360: 0f1f 8400 | 5014 0018 | 4180 7f40 | 000f 8517 | 0400 008b | 7c24 308b | 5c24 2c41 | 895c fc48 
+  0x00000235516af380: 4c8b d548 | 8b74 2438 | 4c8b de4d | 33d3 49c1 | ea16 4d85 | d274 1e85 | db74 1a49 | c1eb 0948 
+  0x00000235516af3a0: b900 204f | 5735 0200 | 0049 03cb | 8039 020f | 854d 0400 | 0085 db0f | 840c 0a00 | 008b ef44 
+  0x00000235516af3c0: 8bd3 4f8d | 1cd4 4c89 | 5c24 4049 | 8bd3 4489 
+
+  0x00000235516af3d0: ;   {optimized virtual_call}
+  0x00000235516af3d0: 5424 30e8 
+
+  0x00000235516af3d4: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [48]=NarrowOop [52]=NarrowOop [56]=Oop [64]=Oop }
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@12 (line 1092)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516af3d4: 0822 ffff 
+
+  0x00000235516af3d8: ;   {other}
+  0x00000235516af3d8: 0f1f 8400 | c814 0019 | c5fa 2ac0 
+
+  0x00000235516af3e4: ;   {section_word}
+  0x00000235516af3e4: c5fa 1015 | 38f0 ffff | c5ea 5ec8 | c4c1 7a11 | 4cec 1048 | 8b54 2440 
+
+  0x00000235516af3fc: ;   {optimized virtual_call}
+  0x00000235516af3fc: 6666 90e8 
+
+  0x00000235516af400: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [52]=NarrowOop [56]=Oop }
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@23 (line 1093)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516af400: dc25 ffff 
+
+  0x00000235516af404: ;   {other}
+  0x00000235516af404: 0f1f 8400 | f414 001a | 8bcd 458b | 54cc 0cc5 
+
+  0x00000235516af414: ;   {section_word}
+  0x00000235516af414: fa2a c0c5 | fa10 1505 | f0ff ffc5 | ea5e c8c4 | c17a 114c | cc14 448b | 5c24 34e9 | d2f8 ffff 
+  0x00000235516af434: 4489 4c24 | 344d 8d14 | fc4c 8954 | 2438 897c | 242c 498b | e848 c1e5 | 0344 8944 | 2430 498b 
+  0x00000235516af454: ;   {optimized virtual_call}
+  0x00000235516af454: d266 90e8 
+
+  0x00000235516af458: ; ImmutableOopMap {rbp=Oop [32]=Oop [44]=NarrowOop [48]=NarrowOop [52]=NarrowOop [56]=Oop }
+                      ;*invokevirtual flush {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@1 (line 1090)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516af458: 24f6 88ff 
+
+  0x00000235516af45c: ;   {other}
+  0x00000235516af45c: 0f1f 8400 | 4c15 001b | 4180 7f40 | 000f 8557 | 0300 008b | 5c24 2c8b | 7c24 3041 | 897c dc48 
+  0x00000235516af47c: 4c8b d548 | 8b74 2438 | 4c8b de4d | 33d3 49c1 | ea16 4d85 | d274 1e85 | ff74 1a49 | c1eb 0948 
+  0x00000235516af49c: b900 204f | 5735 0200 | 0049 03cb | 8039 020f | 859f 0300 | 0085 ff0f | 8423 0900 | 0044 8bdf 
+  0x00000235516af4bc: 8beb 4f8d | 14dc 4c89 | 5424 4049 
+
+  0x00000235516af4c8: ;   {optimized virtual_call}
+  0x00000235516af4c8: 8bd2 90e8 
+
+  0x00000235516af4cc: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [48]=NarrowOop [52]=NarrowOop [56]=Oop [64]=Oop }
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@12 (line 1092)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516af4cc: b0f5 88ff 
+
+  0x00000235516af4d0: ;   {other}
+  0x00000235516af4d0: 0f1f 8400 | c015 001c | c5fa 2ac0 
+
+  0x00000235516af4dc: ;   {section_word}
+  0x00000235516af4dc: c5fa 1015 | 40ef ffff | c5ea 5ec8 | c4c1 7a11 | 4cec 1048 | 8b54 2440 
+
+  0x00000235516af4f4: ;   {optimized virtual_call}
+  0x00000235516af4f4: 6666 90e8 
+
+  0x00000235516af4f8: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [52]=NarrowOop [56]=Oop }
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@23 (line 1093)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516af4f8: 84f5 88ff 
+
+  0x00000235516af4fc: ;   {other}
+  0x00000235516af4fc: 0f1f 8400 | ec15 001d | 8bfd 458b | 54fc 0cc5 
+
+  0x00000235516af50c: ;   {section_word}
+  0x00000235516af50c: fa2a c0c5 | fa10 150d | efff ffc5 | ea5e c8c4 | c17a 114c | fc14 448b | 4c24 34e9 | d6f8 ffff 
+  0x00000235516af52c: 4489 4424 | 44e9 c5f3 | ffff 448b | 4424 4447 | 8b5c c448 | 4585 db0f | 846b f3ff | ff4d 8b57 
+  0x00000235516af54c: 2849 8bcb | 48c1 e103 | 4d85 d20f | 84d7 0400 | 004d 8b5f | 384b 894c | 13f8 4983 | c2f8 4d89 
+  0x00000235516af56c: 5728 e941 | f3ff ff4d | 8b57 484d | 8b5f 58f0 | 8344 24c0 | 0080 3900 | 0f84 6cf3 | ffff 4488 
+  0x00000235516af58c: 214d 85d2 | 752c 498b | d941 8bf8 | 498b d749 | ba40 13da | 26fb 7f00 | 0041 ffd2 
+
+  0x00000235516af5a8: ;   {other}
+  0x00000235516af5a8: 0f1f 8400 | 0000 0000 | 448b c74c | 8bcb 488b | dde9 38f3 | ffff 4b89 | 4c13 f849 | 83c2 f84d 
+  0x00000235516af5c8: 8957 48e9 | 26f3 ffff | baf6 ffff | ff8b eec5 | fa11 6c24 | 20c5 fa11 
+
+  0x00000235516af5e0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af5e0: 6424 24e8 
+
+  0x00000235516af5e4: ; ImmutableOopMap {rbp=NarrowOop }
+                      ;*invokevirtual draw {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af5e4: 1850 89ff 
+
+  0x00000235516af5e8: ;   {other}
+  0x00000235516af5e8: 0f1f 8400 | d816 001e | bae4 ffff | ff48 8b6c | 2420 4489 | 4c24 2044 | 895c 2424 | 895c 2428 
+  0x00000235516af608: c5fa 1164 | 2430 c5fa | 1144 2438 | c5fa 115c | 243c c5fa | 114c 2440 | 4489 5424 | 4844 8944 
+  0x00000235516af628: 244c c5fa | 116c 2450 
+
+  0x00000235516af630: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af630: 6666 90e8 
+
+  0x00000235516af634: ; ImmutableOopMap {rbp=Oop [40]=NarrowOop [72]=NarrowOop }
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@95 (line 545)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af634: c84f 89ff 
+
+  0x00000235516af638: ;   {other}
+  0x00000235516af638: 0f1f 8400 | 2817 001f | 418d 6801 | bae4 ffff | ff44 894c | 2428 4489 | 5c24 2c89 | 5c24 30c5 
+  0x00000235516af658: fa11 6c24 | 34c5 fa11 | 4424 40c5 | fa11 5c24 | 44c5 fa11 | 4c24 4844 | 8944 244c | 4489 5424 
+  0x00000235516af678: 50c5 fa11 
+
+  0x00000235516af67c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af67c: 6424 54e8 
+
+  0x00000235516af680: ; ImmutableOopMap {[32]=Oop [48]=NarrowOop [80]=NarrowOop }
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@103 (line 546)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af680: 7c4f 89ff 
+
+  0x00000235516af684: ;   {other}
+  0x00000235516af684: 0f1f 8400 | 7417 0020 | ba45 ffff | ff48 8b6c | 2420 4489 | 4c24 2044 | 895c 2424 | 4489 5424 
+  0x00000235516af6a4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af6a4: 2866 90e8 
+
+  0x00000235516af6a8: ; ImmutableOopMap {rbp=Oop }
+                      ;*ifne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@4 (line 527)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af6a8: 544f 89ff 
+
+  0x00000235516af6ac: ;   {other}
+  0x00000235516af6ac: 0f1f 8400 | 9c17 0021 | ba45 ffff | ff48 8b6c | 2420 4489 | 4c24 2044 | 895c 2424 | 895c 2428 
+  0x00000235516af6cc: c5fa 116c | 242c c5fa | 1164 2430 | c5fa 1154 | 2434 c5fa | 115c 2438 | 4489 5424 | 3c44 8944 
+  0x00000235516af6ec: 2440 8944 
+
+  0x00000235516af6f0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af6f0: 2444 90e8 
+
+  0x00000235516af6f4: ; ImmutableOopMap {rbp=Oop [40]=NarrowOop [60]=NarrowOop }
+                      ;*if_icmpne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@47 (line 533)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af6f4: 084f 89ff 
+
+  0x00000235516af6f8: ;   {other}
+  0x00000235516af6f8: 0f1f 8400 | e817 0022 | 8b5c 2430 | 458b 5cdc | 4845 85db | 0f84 61fb | ffff 4d8b | 5728 498b 
+  0x00000235516af718: cb48 c1e1 | 034d 85d2 | 0f84 8606 | 0000 4d8b | 5f38 4b89 | 4c13 f849 | 83c2 f84d | 8957 28e9 
+  0x00000235516af738: 37fb ffff | 4d8b 5748 | 4d8b 5f58 | f083 4424 | c000 8039 | 000f 845e | fbff ff44 | 8821 4d85 
+  0x00000235516af758: d275 1d49 | 8bd7 49ba | 4013 da26 | fb7f 0000 
+
+  0x00000235516af768: ;   {other}
+  0x00000235516af768: 41ff d20f | 1f84 0000 | 0000 00e9 | 39fb ffff | 4b89 4c13 | f849 83c2 | f84d 8957 | 48e9 27fb 
+  0x00000235516af788: ffff 8b7c | 2430 458b | 5cfc 4845 | 85db 0f84 | dbfb ffff | 4d8b 5728 | 498b cb48 | c1e1 034d 
+  0x00000235516af7a8: 85d2 0f84 | 4006 0000 | 4d8b 5f38 | 4b89 4c13 | f849 83c2 | f84d 8957 | 28e9 b1fb | ffff 8b5c 
+  0x00000235516af7c8: 242c 458b | 5cdc 4845 | 85db 0f84 | 9bfc ffff | 4d8b 5728 | 498b cb48 | c1e1 034d | 85d2 0f84 
+  0x00000235516af7e8: 2106 0000 | 4d8b 5f38 | 4b89 4c13 | f849 83c2 | f84d 8957 | 28e9 71fc | ffff 4d8b | 5748 4d8b 
+  0x00000235516af808: 5f58 f083 | 4424 c000 | 8039 000f | 849c fbff | ff44 8821 | 4d85 d275 | 1d49 8bd7 | 49ba 4013 
+  0x00000235516af828: da26 fb7f | 0000 41ff 
+
+  0x00000235516af830: ;   {other}
+  0x00000235516af830: d20f 1f84 | 0000 0000 | 00e9 77fb | ffff 4b89 | 4c13 f849 | 83c2 f84d | 8957 48e9 | 65fb ffff 
+  0x00000235516af850: 4d8b 5748 | 4d8b 5f58 | f083 4424 | c000 8039 | 000f 844a | fcff ff44 | 8821 4d85 | d275 1d49 
+  0x00000235516af870: 8bd7 49ba | 4013 da26 | fb7f 0000 
+
+  0x00000235516af87c: ;   {other}
+  0x00000235516af87c: 41ff d20f | 1f84 0000 | 0000 00e9 | 25fc ffff | 4b89 4c13 | f849 83c2 | f84d 8957 | 48e9 13fc 
+  0x00000235516af89c: ffff baf6 
+
+  0x00000235516af8a0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af8a0: ffff ffe8 
+
+  0x00000235516af8a4: ; ImmutableOopMap {}
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getWidth@4 (line 55)
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af8a4: 584d 89ff 
+
+  0x00000235516af8a8: ;   {other}
+  0x00000235516af8a8: 0f1f 8400 | 9819 0023 | baf6 ffff 
+
+  0x00000235516af8b4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af8b4: ff66 90e8 
+
+  0x00000235516af8b8: ; ImmutableOopMap {}
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getHeight@4 (line 60)
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@10 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af8b8: 444d 89ff 
+
+  0x00000235516af8bc: ;   {other}
+  0x00000235516af8bc: 0f1f 8400 | ac19 0024 | baf6 ffff 
+
+  0x00000235516af8c8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af8c8: ff66 90e8 
+
+  0x00000235516af8cc: ; ImmutableOopMap {}
+                      ;*invokeinterface getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@10 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af8cc: 304d 89ff 
+
+  0x00000235516af8d0: ;   {other}
+  0x00000235516af8d0: 0f1f 8400 | c019 0025 | bac6 ffff | ff48 8b6c | 2420 4489 | 4c24 2044 | 895c 2424 | 895c 242c 
+  0x00000235516af8f0: 8974 2430 | c5fa 116c | 2434 c5fa | 1164 2438 | 4489 5424 
+
+  0x00000235516af904: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af904: 3c66 90e8 
+
+  0x00000235516af908: ; ImmutableOopMap {rbp=Oop [44]=NarrowOop [48]=NarrowOop [60]=NarrowOop }
+                      ;*invokeinterface getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af908: f44c 89ff 
+
+  0x00000235516af90c: ;   {other}
+  0x00000235516af90c: 0f1f 8400 | fc19 0026 | bac6 ffff | ff48 8b6c | 2420 4489 | 4c24 2044 | 895c 2424 | 895c 2428 
+  0x00000235516af92c: 8974 242c | c5fa 116c | 2430 c5fa | 1164 2434 | c5fa 1154 | 2438 4489 
+
+  0x00000235516af944: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af944: 5424 3ce8 
+
+  0x00000235516af948: ; ImmutableOopMap {rbp=Oop [40]=NarrowOop [44]=NarrowOop [60]=NarrowOop }
+                      ;*invokeinterface getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@10 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516af948: b44c 89ff 
+
+  0x00000235516af94c: ;   {other}
+  0x00000235516af94c: 0f1f 8400 | 3c1a 0027 | baf6 ffff | ffc5 f97e 
+
+  0x00000235516af95c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af95c: dd66 90e8 
+
+  0x00000235516af960: ; ImmutableOopMap {}
+                      ;*invokevirtual set {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@9 (line 222)
+                      ; - MenuScreen::drawBackground@197 (line 141)
+  0x00000235516af960: 9c4c 89ff 
+
+  0x00000235516af964: ;   {other}
+  0x00000235516af964: 0f1f 8400 | 541a 0028 | baf6 ffff 
+
+  0x00000235516af970: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af970: ff66 90e8 
+
+  0x00000235516af974: ; ImmutableOopMap {}
+                      ;*invokevirtual toFloatBits {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@18 (line 223)
+                      ; - MenuScreen::drawBackground@197 (line 141)
+  0x00000235516af974: 884c 89ff 
+
+  0x00000235516af978: ;   {other}
+  0x00000235516af978: 0f1f 8400 | 681a 0029 | baf6 ffff | ff41 8be9 | c5fa 1144 | 2420 c5fa | 1164 2424 
+
+  0x00000235516af994: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af994: 6666 90e8 
+
+  0x00000235516af998: ; ImmutableOopMap {rbp=NarrowOop }
+                      ;*invokevirtual draw {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516af998: 644c 89ff 
+
+  0x00000235516af99c: ;   {other}
+  0x00000235516af99c: 0f1f 8400 | 8c1a 002a | bae4 ffff | ff48 8b6c | 2420 4489 | 4424 2089 | 4c24 24c5 | fa11 6424 
+  0x00000235516af9bc: 2cc5 fa11 | 6c24 34c5 | fa11 4c24 | 38c5 fa11 | 5424 3c44 | 895c 2444 | 4489 5424 | 48c5 fa11 
+  0x00000235516af9dc: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516af9dc: 4424 4ce8 
+
+  0x00000235516af9e0: ; ImmutableOopMap {rbp=Oop [36]=NarrowOop [68]=NarrowOop }
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@95 (line 545)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516af9e0: 1c4c 89ff 
+
+  0x00000235516af9e4: ;   {other}
+  0x00000235516af9e4: 0f1f 8400 | d41a 002b | 418d 6a01 | bae4 ffff | ff44 8944 | 2428 894c | 242c c5fa | 1144 2430 
+  0x00000235516afa04: c5fa 116c | 243c c5fa | 114c 2440 | c5fa 1154 | 2444 4489 | 5424 4844 | 895c 244c | c5fa 1164 
+  0x00000235516afa24: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afa24: 2450 90e8 
+
+  0x00000235516afa28: ; ImmutableOopMap {[32]=Oop [44]=NarrowOop [76]=NarrowOop }
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@103 (line 546)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afa28: d44b 89ff 
+
+  0x00000235516afa2c: ;   {other}
+  0x00000235516afa2c: 0f1f 8400 | 1c1b 002c | 418b d849 | 8bd7 49ba | 6013 da26 | fb7f 0000 
+
+  0x00000235516afa44: ;   {other}
+  0x00000235516afa44: 41ff d20f | 1f84 0000 | 0000 0044 | 8bc3 e95d | eeff ffba | 45ff ffff | 4489 4424 
+
+  0x00000235516afa60: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afa60: 2866 90e8 
+
+  0x00000235516afa64: ; ImmutableOopMap {[32]=Oop }
+                      ;*ifne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@4 (line 527)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afa64: 984b 89ff 
+
+  0x00000235516afa68: ;   {other}
+  0x00000235516afa68: 0f1f 8400 | 581b 002d | ba45 ffff | ff48 8b6c | 2420 4489 | 4424 2089 | 4c24 24c5 | fa11 4424 
+  0x00000235516afa88: 28c5 fa11 | 6424 2cc5 | fa11 4c24 | 30c5 fa11 | 5c24 3444 | 895c 2438 | 4489 5424 | 3c89 7424 
+  0x00000235516afaa8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afaa8: 4066 90e8 
+
+  0x00000235516afaac: ; ImmutableOopMap {rbp=Oop [36]=NarrowOop [56]=NarrowOop }
+                      ;*if_icmpne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@47 (line 533)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afaac: 504b 89ff 
+
+  0x00000235516afab0: ;   {other}
+  0x00000235516afab0: 0f1f 8400 | a01b 002e | baf6 ffff 
+
+  0x00000235516afabc: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afabc: ff66 90e8 
+
+  0x00000235516afac0: ; ImmutableOopMap {}
+                      ;*invokevirtual set {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@9 (line 222)
+                      ; - MenuScreen::drawBackground@14 (line 126)
+  0x00000235516afac0: 3c4b 89ff 
+
+  0x00000235516afac4: ;   {other}
+  0x00000235516afac4: 0f1f 8400 | b41b 002f | baf6 ffff 
+
+  0x00000235516afad0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afad0: ff66 90e8 
+
+  0x00000235516afad4: ; ImmutableOopMap {}
+                      ;*invokevirtual toFloatBits {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@18 (line 223)
+                      ; - MenuScreen::drawBackground@14 (line 126)
+  0x00000235516afad4: 284b 89ff 
+
+  0x00000235516afad8: ;   {other}
+  0x00000235516afad8: 0f1f 8400 | c81b 0030 | baf6 ffff 
+
+  0x00000235516afae4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afae4: ff66 90e8 
+
+  0x00000235516afae8: ; ImmutableOopMap {}
+                      ;*invokevirtual set {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@9 (line 222)
+                      ; - MenuScreen::drawBackground@86 (line 133)
+  0x00000235516afae8: 144b 89ff 
+
+  0x00000235516afaec: ;   {other}
+  0x00000235516afaec: 0f1f 8400 | dc1b 0031 | baf6 ffff 
+
+  0x00000235516afaf8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afaf8: ff66 90e8 
+
+  0x00000235516afafc: ; ImmutableOopMap {}
+                      ;*invokevirtual toFloatBits {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@18 (line 223)
+                      ; - MenuScreen::drawBackground@86 (line 133)
+  0x00000235516afafc: 004b 89ff 
+
+  0x00000235516afb00: ;   {other}
+  0x00000235516afb00: 0f1f 8400 | f01b 0032 | bae4 ffff | ff48 8b6c | 2420 894c | 2420 c5fa | 1144 2428 | 4489 5c24 
+  0x00000235516afb20: 3044 8954 
+
+  0x00000235516afb24: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afb24: 2434 90e8 
+
+  0x00000235516afb28: ; ImmutableOopMap {rbp=Oop [32]=NarrowOop [48]=NarrowOop }
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@95 (line 545)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516afb28: d44a 89ff 
+
+  0x00000235516afb2c: ;   {other}
+  0x00000235516afb2c: 0f1f 8400 | 1c1c 0033 | 418d 6a01 | bae4 ffff | ff89 4c24 | 28c5 fa11 | 4424 3044 | 8954 2434 
+  0x00000235516afb4c: 4489 5c24 
+
+  0x00000235516afb50: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afb50: 3866 90e8 
+
+  0x00000235516afb54: ; ImmutableOopMap {[32]=Oop [40]=NarrowOop [56]=NarrowOop }
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@103 (line 546)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516afb54: a84a 89ff 
+
+  0x00000235516afb58: ;   {other}
+  0x00000235516afb58: 0f1f 8400 | 481c 0034 | bae4 ffff | ff48 8b6c | 2420 897c | 2420 c5fa | 114c 2428 | 4489 4c24 
+  0x00000235516afb78: 3044 8954 
+
+  0x00000235516afb7c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afb7c: 2434 90e8 
+
+  0x00000235516afb80: ; ImmutableOopMap {rbp=Oop [32]=NarrowOop [48]=NarrowOop }
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@95 (line 545)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516afb80: 7c4a 89ff 
+
+  0x00000235516afb84: ;   {other}
+  0x00000235516afb84: 0f1f 8400 | 741c 0035 | 418d 6a01 | bae4 ffff | ff89 7c24 | 28c5 fa11 | 4c24 3044 | 8954 2434 
+  0x00000235516afba4: 4489 4c24 
+
+  0x00000235516afba8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afba8: 3866 90e8 
+
+  0x00000235516afbac: ; ImmutableOopMap {[32]=Oop [40]=NarrowOop [56]=NarrowOop }
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@103 (line 546)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516afbac: 504a 89ff 
+
+  0x00000235516afbb0: ;   {other}
+  0x00000235516afbb0: 0f1f 8400 | a01c 0036 | baf6 ffff 
+
+  0x00000235516afbbc: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afbbc: ff66 90e8 
+
+  0x00000235516afbc0: ; ImmutableOopMap {}
+                      ;*invokevirtual setBlendFunction {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@135 (line 138)
+  0x00000235516afbc0: 3c4a 89ff 
+
+  0x00000235516afbc4: ;   {other}
+  0x00000235516afbc4: 0f1f 8400 | b41c 0037 | baf6 ffff 
+
+  0x00000235516afbd0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afbd0: ff66 90e8 
+
+  0x00000235516afbd4: ; ImmutableOopMap {}
+                      ;*invokevirtual setBlendFunction {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@267 (line 145)
+  0x00000235516afbd4: 284a 89ff 
+
+  0x00000235516afbd8: ;   {other}
+  0x00000235516afbd8: 0f1f 8400 | c81c 0038 | baf6 ffff 
+
+  0x00000235516afbe4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afbe4: ff66 90e8 
+
+  0x00000235516afbe8: ; ImmutableOopMap {}
+                      ;*invokevirtual set {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::setColor@5 (line 216)
+                      ; - MenuScreen::drawBackground@277 (line 146)
+  0x00000235516afbe8: 144a 89ff 
+
+  0x00000235516afbec: ;   {other}
+  0x00000235516afbec: 0f1f 8400 | dc1c 0039 | ba45 ffff 
+
+  0x00000235516afbf8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afbf8: ff66 90e8 
+
+  0x00000235516afbfc: ; ImmutableOopMap {[32]=Oop }
+                      ;*ifne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@4 (line 527)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516afbfc: 004a 89ff 
+
+  0x00000235516afc00: ;   {other}
+  0x00000235516afc00: 0f1f 8400 | f01c 003a | ba45 ffff 
+
+  0x00000235516afc0c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afc0c: ff66 90e8 
+
+  0x00000235516afc10: ; ImmutableOopMap {[32]=Oop }
+                      ;*ifne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@4 (line 527)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516afc10: ec49 89ff 
+
+  0x00000235516afc14: ;   {other}
+  0x00000235516afc14: 0f1f 8400 | 041d 003b | ba45 ffff | ff48 8b6c | 2420 894c | 2420 4489 | 5c24 2444 | 8954 2428 
+  0x00000235516afc34: 4489 4424 
+
+  0x00000235516afc38: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afc38: 2c66 90e8 
+
+  0x00000235516afc3c: ; ImmutableOopMap {rbp=Oop [32]=NarrowOop [36]=NarrowOop }
+                      ;*if_icmpne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@47 (line 533)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516afc3c: c049 89ff 
+
+  0x00000235516afc40: ;   {other}
+  0x00000235516afc40: 0f1f 8400 | 301d 003c | ba45 ffff | ff48 8b6c | 2420 897c | 2420 4489 | 4c24 2444 | 8954 2428 
+  0x00000235516afc60: 4489 5c24 
+
+  0x00000235516afc64: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afc64: 2c66 90e8 
+
+  0x00000235516afc68: ; ImmutableOopMap {rbp=Oop [32]=NarrowOop [36]=NarrowOop }
+                      ;*if_icmpne {reexecute=1 rethrow=0 return_oop=0}
+                      ; - (reexecute) com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@47 (line 533)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516afc68: 9449 89ff 
+
+  0x00000235516afc6c: ;   {other}
+  0x00000235516afc6c: 0f1f 8400 | 5c1d 003d | baf6 ffff 
+
+  0x00000235516afc78: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afc78: ff66 90e8 
+
+  0x00000235516afc7c: ; ImmutableOopMap {}
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getWidth@4 (line 55)
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - MenuScreen::drawBackground@227 (line 143)
+  0x00000235516afc7c: 8049 89ff 
+
+  0x00000235516afc80: ;   {other}
+  0x00000235516afc80: 0f1f 8400 | 701d 003e | baf6 ffff 
+
+  0x00000235516afc8c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afc8c: ff66 90e8 
+
+  0x00000235516afc90: ; ImmutableOopMap {}
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getHeight@4 (line 60)
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - MenuScreen::drawBackground@241 (line 143)
+  0x00000235516afc90: 6c49 89ff 
+
+  0x00000235516afc94: ;   {other}
+  0x00000235516afc94: 0f1f 8400 | 841d 003f | baf6 ffff 
+
+  0x00000235516afca0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afca0: ff66 90e8 
+
+  0x00000235516afca4: ; ImmutableOopMap {}
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getWidth@4 (line 55)
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afca4: 5849 89ff 
+
+  0x00000235516afca8: ;   {other}
+  0x00000235516afca8: 0f1f 8400 | 981d 0040 | baf6 ffff 
+
+  0x00000235516afcb4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afcb4: ff66 90e8 
+
+  0x00000235516afcb8: ; ImmutableOopMap {}
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.glutils.PixmapTextureData::getHeight@4 (line 60)
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@10 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afcb8: 4449 89ff 
+
+  0x00000235516afcbc: ;   {other}
+  0x00000235516afcbc: 0f1f 8400 | ac1d 0041 | baf6 ffff 
+
+  0x00000235516afcc8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afcc8: ff66 90e8 
+
+  0x00000235516afccc: ; ImmutableOopMap {}
+                      ;*invokevirtual getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@241 (line 143)
+  0x00000235516afccc: 3049 89ff 
+
+  0x00000235516afcd0: ;   {other}
+  0x00000235516afcd0: 0f1f 8400 | c01d 0042 | baf6 ffff 
+
+  0x00000235516afcdc: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afcdc: ff66 90e8 
+
+  0x00000235516afce0: ; ImmutableOopMap {}
+                      ;*invokeinterface getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@10 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afce0: 1c49 89ff 
+
+  0x00000235516afce4: ;   {other}
+  0x00000235516afce4: 0f1f 8400 | d41d 0043 | bac6 ffff | ff48 8b6c | 2420 4889 | 4424 f88b | 4424 2889 | 4424 2048 
+  0x00000235516afd04: 8b44 24f8 | 894c 2424 | 4489 4c24 | 2844 895c 
+
+  0x00000235516afd14: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afd14: 2430 90e8 
+
+  0x00000235516afd18: ; ImmutableOopMap {rbp=Oop [36]=NarrowOop [40]=NarrowOop [48]=NarrowOop }
+                      ;*invokeinterface getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - MenuScreen::drawBackground@227 (line 143)
+  0x00000235516afd18: e448 89ff 
+
+  0x00000235516afd1c: ;   {other}
+  0x00000235516afd1c: 0f1f 8400 | 0c1e 0044 | bac6 ffff | ff44 8944 | 2428 894c | 242c 4489 | 4c24 30c5 | fa11 4424 
+  0x00000235516afd3c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afd3c: 3466 90e8 
+
+  0x00000235516afd40: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [44]=NarrowOop [48]=NarrowOop }
+                      ;*invokeinterface getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - MenuScreen::drawBackground@241 (line 143)
+  0x00000235516afd40: bc48 89ff 
+
+  0x00000235516afd44: ;   {other}
+  0x00000235516afd44: 0f1f 8400 | 341e 0045 | bac6 ffff | ff44 8944 | 2428 894c | 2430 4489 | 4c24 34c5 | fa11 4424 
+  0x00000235516afd64: 38c5 fa11 
+
+  0x00000235516afd68: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afd68: 6424 3ce8 
+
+  0x00000235516afd6c: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [48]=NarrowOop [52]=NarrowOop }
+                      ;*invokeinterface getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afd6c: 9048 89ff 
+
+  0x00000235516afd70: ;   {other}
+  0x00000235516afd70: 0f1f 8400 | 601e 0046 | bac6 ffff | ff44 8944 | 2428 894c | 242c 4489 | 4c24 30c5 | fa11 4424 
+  0x00000235516afd90: 34c5 fa11 | 6424 38c5 | fa11 4c24 
+
+  0x00000235516afd9c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afd9c: 3c66 90e8 
+
+  0x00000235516afda0: ; ImmutableOopMap {rbp=NarrowOop [32]=Oop [44]=NarrowOop [48]=NarrowOop }
+                      ;*invokeinterface getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@10 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afda0: 5c48 89ff 
+
+  0x00000235516afda4: ;   {other}
+  0x00000235516afda4: 0f1f 8400 | 941e 0047 | 498b d749 | ba60 13da | 26fb 7f00 | 0041 ffd2 
+
+  0x00000235516afdbc: ;   {other}
+  0x00000235516afdbc: 0f1f 8400 | 0000 0000 | e9aa f4ff | ffba f6ff 
+
+  0x00000235516afdcc: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afdcc: ffff 90e8 
+
+  0x00000235516afdd0: ; ImmutableOopMap {}
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@12 (line 1092)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516afdd0: 2c48 89ff 
+
+  0x00000235516afdd4: ;   {other}
+  0x00000235516afdd4: 0f1f 8400 | c41e 0048 | baf6 ffff 
+
+  0x00000235516afde0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afde0: ff66 90e8 
+
+  0x00000235516afde4: ; ImmutableOopMap {}
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::switchTexture@12 (line 1092)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@34 (line 532)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516afde4: 1848 89ff 
+
+  0x00000235516afde8: ;   {other}
+  0x00000235516afde8: 0f1f 8400 | d81e 0049 | 498b d749 | ba60 13da | 26fb 7f00 | 0041 ffd2 
+
+  0x00000235516afe00: ;   {other}
+  0x00000235516afe00: 0f1f 8400 | 0000 0000 | e96a f5ff | ff49 8bd7 | 49ba 6013 | da26 fb7f | 0000 41ff 
+
+  0x00000235516afe1c: ;   {other}
+  0x00000235516afe1c: d20f 1f84 | 0000 0000 | 00e9 49f6 | ffff baf6 
+
+  0x00000235516afe2c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afe2c: ffff ffe8 
+
+  0x00000235516afe30: ; ImmutableOopMap {}
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516afe30: cc47 89ff 
+
+  0x00000235516afe34: ;   {other}
+  0x00000235516afe34: 0f1f 8400 | 241f 004a | baf6 ffff 
+
+  0x00000235516afe40: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afe40: ff66 90e8 
+
+  0x00000235516afe44: ; ImmutableOopMap {}
+                      ;*invokeinterface getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516afe44: b847 89ff 
+
+  0x00000235516afe48: ;   {other}
+  0x00000235516afe48: 0f1f 8400 | 381f 004b | baf6 ffff | ff41 8be8 | c5fa 116c 
+
+  0x00000235516afe5c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afe5c: 2420 90e8 
+
+  0x00000235516afe60: ; ImmutableOopMap {}
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@95 (line 545)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516afe60: 9c47 89ff 
+
+  0x00000235516afe64: ;   {other}
+  0x00000235516afe64: 0f1f 8400 | 541f 004c | baf6 ffff 
+
+  0x00000235516afe70: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afe70: ff66 90e8 
+
+  0x00000235516afe74: ; ImmutableOopMap {}
+                      ;*arraylength {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@46 (line 533)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@61 (line 129)
+  0x00000235516afe74: 8847 89ff 
+
+  0x00000235516afe78: ;   {other}
+  0x00000235516afe78: 0f1f 8400 | 681f 004d | baf6 ffff | ffc5 f97e 
+
+  0x00000235516afe88: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afe88: dd66 90e8 
+
+  0x00000235516afe8c: ; ImmutableOopMap {}
+                      ;*invokevirtual setColor {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@197 (line 141)
+  0x00000235516afe8c: 7047 89ff 
+
+  0x00000235516afe90: ;   {other}
+  0x00000235516afe90: 0f1f 8400 | 801f 004e | baf6 ffff 
+
+  0x00000235516afe9c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afe9c: ff66 90e8 
+
+  0x00000235516afea0: ; ImmutableOopMap {}
+                      ;*invokevirtual getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@227 (line 143)
+  0x00000235516afea0: 5c47 89ff 
+
+  0x00000235516afea4: ;   {other}
+  0x00000235516afea4: 0f1f 8400 | 941f 004f | baf6 ffff 
+
+  0x00000235516afeb0: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afeb0: ff66 90e8 
+
+  0x00000235516afeb4: ; ImmutableOopMap {}
+                      ;*invokeinterface getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - MenuScreen::drawBackground@227 (line 143)
+  0x00000235516afeb4: 4847 89ff 
+
+  0x00000235516afeb8: ;   {other}
+  0x00000235516afeb8: 0f1f 8400 | a81f 0050 | baf6 ffff 
+
+  0x00000235516afec4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afec4: ff66 90e8 
+
+  0x00000235516afec8: ; ImmutableOopMap {}
+                      ;*invokeinterface getHeight {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getHeight@4 (line 201)
+                      ; - MenuScreen::drawBackground@241 (line 143)
+  0x00000235516afec8: 3447 89ff 
+
+  0x00000235516afecc: ;   {other}
+  0x00000235516afecc: 0f1f 8400 | bc1f 0051 | baf6 ffff 
+
+  0x00000235516afed8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afed8: ff66 90e8 
+
+  0x00000235516afedc: ; ImmutableOopMap {}
+                      ;*invokeinterface getWidth {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.Texture::getWidth@4 (line 196)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@5 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afedc: 2047 89ff 
+
+  0x00000235516afee0: ;   {other}
+  0x00000235516afee0: 0f1f 8400 | d01f 0052 | baf6 ffff | ff41 8bea | c5fa 1144 
+
+  0x00000235516afef4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516afef4: 2420 90e8 
+
+  0x00000235516afef8: ; ImmutableOopMap {}
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@95 (line 545)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516afef8: 0447 89ff 
+
+  0x00000235516afefc: ;   {other}
+  0x00000235516afefc: 0f1f 8400 | ec1f 0053 | baf6 ffff 
+
+  0x00000235516aff08: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516aff08: ff66 90e8 
+
+  0x00000235516aff0c: ; ImmutableOopMap {}
+                      ;*arraylength {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@46 (line 533)
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@14 (line 522)
+                      ; - MenuScreen::drawBackground@248 (line 143)
+  0x00000235516aff0c: f046 89ff 
+
+  0x00000235516aff10: ;   {other}
+  0x00000235516aff10: 0f1f 8400 | 0020 0054 | baf6 ffff 
+
+  0x00000235516aff1c: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516aff1c: ff66 90e8 
+
+  0x00000235516aff20: ; ImmutableOopMap {}
+                      ;*invokevirtual setColor {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@14 (line 126)
+  0x00000235516aff20: dc46 89ff 
+
+  0x00000235516aff24: ;   {other}
+  0x00000235516aff24: 0f1f 8400 | 1420 0055 | baf6 ffff 
+
+  0x00000235516aff30: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516aff30: ff66 90e8 
+
+  0x00000235516aff34: ; ImmutableOopMap {}
+                      ;*invokevirtual setColor {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@86 (line 133)
+  0x00000235516aff34: c846 89ff 
+
+  0x00000235516aff38: ;   {other}
+  0x00000235516aff38: 0f1f 8400 | 2820 0056 | baf6 ffff | ff41 8be8 
+
+  0x00000235516aff48: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516aff48: 6666 90e8 
+
+  0x00000235516aff4c: ; ImmutableOopMap {rbp=NarrowOop }
+                      ;*invokevirtual draw {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516aff4c: b046 89ff 
+
+  0x00000235516aff50: ;   {other}
+  0x00000235516aff50: 0f1f 8400 | 4020 0057 | baf6 ffff | ff41 8bea 
+
+  0x00000235516aff60: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516aff60: 6666 90e8 
+
+  0x00000235516aff64: ; ImmutableOopMap {}
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@95 (line 545)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516aff64: 9846 89ff 
+
+  0x00000235516aff68: ;   {other}
+  0x00000235516aff68: 0f1f 8400 | 5820 0058 | baf6 ffff | ff41 8be8 
+
+  0x00000235516aff78: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516aff78: 6666 90e8 
+
+  0x00000235516aff7c: ; ImmutableOopMap {rbp=NarrowOop }
+                      ;*invokevirtual draw {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516aff7c: 8046 89ff 
+
+  0x00000235516aff80: ;   {other}
+  0x00000235516aff80: 0f1f 8400 | 7020 0059 | baf6 ffff | ff41 8bea 
+
+  0x00000235516aff90: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516aff90: 6666 90e8 
+
+  0x00000235516aff94: ; ImmutableOopMap {}
+                      ;*fastore {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@95 (line 545)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516aff94: 6846 89ff 
+
+  0x00000235516aff98: ;   {other}
+  0x00000235516aff98: 0f1f 8400 | 8820 005a | baf6 ffff 
+
+  0x00000235516affa4: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516affa4: ff66 90e8 
+
+  0x00000235516affa8: ; ImmutableOopMap {}
+                      ;*invokevirtual setColor {reexecute=0 rethrow=0 return_oop=0}
+                      ; - MenuScreen::drawBackground@277 (line 146)
+  0x00000235516affa8: 5446 89ff 
+
+  0x00000235516affac: ;   {other}
+  0x00000235516affac: 0f1f 8400 | 9c20 005b | baf6 ffff 
+
+  0x00000235516affb8: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516affb8: ff66 90e8 
+
+  0x00000235516affbc: ; ImmutableOopMap {}
+                      ;*arraylength {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@46 (line 533)
+                      ; - MenuScreen::drawBackground@104 (line 134)
+  0x00000235516affbc: 4046 89ff 
+
+  0x00000235516affc0: ;   {other}
+  0x00000235516affc0: 0f1f 8400 | b020 005c | baf6 ffff 
+
+  0x00000235516affcc: ;   {runtime_call UncommonTrapBlob}
+  0x00000235516affcc: ff66 90e8 
+
+  0x00000235516affd0: ; ImmutableOopMap {}
+                      ;*arraylength {reexecute=0 rethrow=0 return_oop=0}
+                      ; - com.badlogic.gdx.graphics.g2d.SpriteBatch::draw@46 (line 533)
+                      ; - MenuScreen::drawBackground@124 (line 135)
+  0x00000235516affd0: 2c46 89ff 
+
+  0x00000235516affd4: ;   {other}
+  0x00000235516affd4: 0f1f 8400 | c420 005d | eb02 eb00 | 488b d0eb | 69eb 02eb | 0048 8bd0 | eb60 488b | d0eb 5b48 
+  0x00000235516afff4: 8bd0 eb56 | 488b d0eb | 5148 8bd0 | eb4c 488b | d0eb 4748 | 8bd0 eb42 | 488b d0eb | 3d48 8bd0 
+  0x00000235516b0014: eb38 488b | d0eb 33eb | 0048 8bd0 | eb2c eb00 | 488b d0eb | 25eb 0048 | 8bd0 eb1e | 488b d0eb 
+  0x00000235516b0034: 1948 8bd0 | eb14 488b | d0eb 0f48 | 8bd0 eb0a | 488b d0eb | 05eb 0048 | 8bd0 4881 | c480 0000 
+  0x00000235516b0054: ;   {runtime_call _rethrow_Java}
+  0x00000235516b0054: 005d e9a5 | da95 ff48 | 83ec 08c5 | fb11 1424 
+
+  0x00000235516b0064: ;   {runtime_call StubRoutines (initial stubs)}
+  0x00000235516b0064: e8a1 1084 | ff41 5be9 | f5ee ffff | 4883 ec08 | c5fb 1104 
+
+  0x00000235516b0078: ;   {runtime_call StubRoutines (initial stubs)}
+  0x00000235516b0078: 24e8 8c10 | 84ff 415a | e9cf eeff 
+
+  0x00000235516b0084: ;   {internal_word}
+  0x00000235516b0084: ff49 ba2c | ec6a 5135 | 0200 004d | 8997 6004 
+
+  0x00000235516b0094: ;   {runtime_call SafepointBlob}
+  0x00000235516b0094: 0000 e965 
+
+  0x00000235516b0098: ;   {runtime_call StubRoutines (final stubs)}
+  0x00000235516b0098: 5689 ffe8 | c04c 87ff | e9f9 e3ff | fff4 f4f4 
+[Stub Code]
+  0x00000235516b00a8: ;   {no_reloc}
+  0x00000235516b00a8: 48bb 0000 | 0000 0000 
+
+  0x00000235516b00b0: ;   {runtime_call nmethod}
+  0x00000235516b00b0: 0000 e9fb 
+
+  0x00000235516b00b4: ;   {static_stub}
+  0x00000235516b00b4: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x00000235516b00c0: ;   {runtime_call nmethod}
+  0x00000235516b00c0: 00e9 fbff 
+
+  0x00000235516b00c4: ;   {static_stub}
+  0x00000235516b00c4: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x00000235516b00d0: ;   {runtime_call nmethod}
+  0x00000235516b00d0: e9fb ffff 
+
+  0x00000235516b00d4: ;   {static_stub}
+  0x00000235516b00d4: ff48 bb00 | 0000 0000 
+
+  0x00000235516b00dc: ;   {runtime_call nmethod}
+  0x00000235516b00dc: 0000 00e9 | fbff ffff 
+
+  0x00000235516b00e4: ;   {static_stub}
+  0x00000235516b00e4: 48bb 0000 | 0000 0000 
+
+  0x00000235516b00ec: ;   {runtime_call nmethod}
+  0x00000235516b00ec: 0000 e9fb 
+
+  0x00000235516b00f0: ;   {static_stub}
+  0x00000235516b00f0: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x00000235516b00fc: ;   {runtime_call nmethod}
+  0x00000235516b00fc: 00e9 fbff 
+
+  0x00000235516b0100: ;   {static_stub}
+  0x00000235516b0100: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x00000235516b010c: ;   {runtime_call nmethod}
+  0x00000235516b010c: e9fb ffff 
+
+  0x00000235516b0110: ;   {static_stub}
+  0x00000235516b0110: ff48 bb00 | 0000 0000 
+
+  0x00000235516b0118: ;   {runtime_call nmethod}
+  0x00000235516b0118: 0000 00e9 | fbff ffff 
+
+  0x00000235516b0120: ;   {static_stub}
+  0x00000235516b0120: 48bb 0000 | 0000 0000 
+
+  0x00000235516b0128: ;   {runtime_call nmethod}
+  0x00000235516b0128: 0000 e9fb 
+
+  0x00000235516b012c: ;   {static_stub}
+  0x00000235516b012c: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x00000235516b0138: ;   {runtime_call nmethod}
+  0x00000235516b0138: 00e9 fbff 
+
+  0x00000235516b013c: ;   {static_stub}
+  0x00000235516b013c: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x00000235516b0148: ;   {runtime_call nmethod}
+  0x00000235516b0148: e9fb ffff 
+
+  0x00000235516b014c: ;   {static_stub}
+  0x00000235516b014c: ff48 bb00 | 0000 0000 
+
+  0x00000235516b0154: ;   {runtime_call nmethod}
+  0x00000235516b0154: 0000 00e9 | fbff ffff 
+
+  0x00000235516b015c: ;   {static_stub}
+  0x00000235516b015c: 48bb 0000 | 0000 0000 
+
+  0x00000235516b0164: ;   {runtime_call nmethod}
+  0x00000235516b0164: 0000 e9fb 
+
+  0x00000235516b0168: ;   {static_stub}
+  0x00000235516b0168: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x00000235516b0174: ;   {runtime_call nmethod}
+  0x00000235516b0174: 00e9 fbff 
+
+  0x00000235516b0178: ;   {static_stub}
+  0x00000235516b0178: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x00000235516b0184: ;   {runtime_call nmethod}
+  0x00000235516b0184: e9fb ffff 
+
+  0x00000235516b0188: ;   {static_stub}
+  0x00000235516b0188: ff48 bb00 | 0000 0000 
+
+  0x00000235516b0190: ;   {runtime_call nmethod}
+  0x00000235516b0190: 0000 00e9 | fbff ffff 
+
+  0x00000235516b0198: ;   {static_stub}
+  0x00000235516b0198: 48bb 0000 | 0000 0000 
+
+  0x00000235516b01a0: ;   {runtime_call nmethod}
+  0x00000235516b01a0: 0000 e9fb 
+
+  0x00000235516b01a4: ;   {static_stub}
+  0x00000235516b01a4: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x00000235516b01b0: ;   {runtime_call nmethod}
+  0x00000235516b01b0: 00e9 fbff 
+
+  0x00000235516b01b4: ;   {static_stub}
+  0x00000235516b01b4: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x00000235516b01c0: ;   {runtime_call nmethod}
+  0x00000235516b01c0: e9fb ffff 
+
+  0x00000235516b01c4: ;   {static_stub}
+  0x00000235516b01c4: ff48 bb00 | 0000 0000 
+
+  0x00000235516b01cc: ;   {runtime_call nmethod}
+  0x00000235516b01cc: 0000 00e9 | fbff ffff 
+
+  0x00000235516b01d4: ;   {static_stub}
+  0x00000235516b01d4: 48bb 0000 | 0000 0000 
+
+  0x00000235516b01dc: ;   {runtime_call nmethod}
+  0x00000235516b01dc: 0000 e9fb 
+
+  0x00000235516b01e0: ;   {static_stub}
+  0x00000235516b01e0: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x00000235516b01ec: ;   {runtime_call nmethod}
+  0x00000235516b01ec: 00e9 fbff 
+
+  0x00000235516b01f0: ;   {static_stub}
+  0x00000235516b01f0: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x00000235516b01fc: ;   {runtime_call nmethod}
+  0x00000235516b01fc: e9fb ffff 
+
+  0x00000235516b0200: ;   {static_stub}
+  0x00000235516b0200: ff48 bb00 | 0000 0000 
+
+  0x00000235516b0208: ;   {runtime_call nmethod}
+  0x00000235516b0208: 0000 00e9 | fbff ffff 
+
+  0x00000235516b0210: ;   {static_stub}
+  0x00000235516b0210: 48bb 0000 | 0000 0000 
+
+  0x00000235516b0218: ;   {runtime_call nmethod}
+  0x00000235516b0218: 0000 e9fb 
+
+  0x00000235516b021c: ;   {static_stub}
+  0x00000235516b021c: ffff ff48 | bb00 0000 | 0000 0000 
+
+  0x00000235516b0228: ;   {runtime_call nmethod}
+  0x00000235516b0228: 00e9 fbff 
+
+  0x00000235516b022c: ;   {static_stub}
+  0x00000235516b022c: ffff 48bb | 0000 0000 | 0000 0000 
+
+  0x00000235516b0238: ;   {runtime_call nmethod}
+  0x00000235516b0238: e9fb ffff 
+
+  0x00000235516b023c: ;   {static_stub}
+  0x00000235516b023c: ff48 bb00 | 0000 0000 
+
+  0x00000235516b0244: ;   {runtime_call nmethod}
+  0x00000235516b0244: 0000 00e9 | fbff ffff 
+[Exception Handler]
+  0x00000235516b024c: ;   {runtime_call ExceptionBlob}
+  0x00000235516b024c: e9af b195 | ffe8 0000 | 0000 4883 
+
+  0x00000235516b0258: ;   {runtime_call DeoptimizationBlob}
+  0x00000235516b0258: 2c24 05e9 | 4047 89ff 
+[/MachCode]
+
+
+---------------  P R O C E S S  ---------------
+
+Threads class SMR info:
+_java_thread_list=0x00000235ac3de2a0, length=12, elements={
+0x000002353ee1c8f0, 0x00000235666d9d60, 0x00000235666dab60, 0x00000235666deb10,
+0x00000235666e2a10, 0x00000235666e38f0, 0x00000235666e4e40, 0x00000235666e8840,
+0x00000235666f6710, 0x00000235668d1510, 0x00000235668d56f0, 0x00000235ad801650
+}
+
+Java Threads: ( => current thread )
+=>0x000002353ee1c8f0 JavaThread "main"                              [_thread_in_native, id=27632, stack(0x00000049db400000,0x00000049db500000) (1024K)]
+  0x00000235666d9d60 JavaThread "Reference Handler"          daemon [_thread_blocked, id=25032, stack(0x00000049dbc00000,0x00000049dbd00000) (1024K)]
+  0x00000235666dab60 JavaThread "Finalizer"                  daemon [_thread_blocked, id=50144, stack(0x00000049dbd00000,0x00000049dbe00000) (1024K)]
+  0x00000235666deb10 JavaThread "Signal Dispatcher"          daemon [_thread_blocked, id=39148, stack(0x00000049dbe00000,0x00000049dbf00000) (1024K)]
+  0x00000235666e2a10 JavaThread "Attach Listener"            daemon [_thread_blocked, id=13840, stack(0x00000049dbf00000,0x00000049dc000000) (1024K)]
+  0x00000235666e38f0 JavaThread "Service Thread"             daemon [_thread_blocked, id=39848, stack(0x00000049dc000000,0x00000049dc100000) (1024K)]
+  0x00000235666e4e40 JavaThread "Monitor Deflation Thread"   daemon [_thread_blocked, id=29440, stack(0x00000049dc100000,0x00000049dc200000) (1024K)]
+  0x00000235666e8840 JavaThread "C2 CompilerThread0"         daemon [_thread_blocked, id=20456, stack(0x00000049dc200000,0x00000049dc300000) (1024K)]
+  0x00000235666f6710 JavaThread "C1 CompilerThread0"         daemon [_thread_blocked, id=21684, stack(0x00000049dc300000,0x00000049dc400000) (1024K)]
+  0x00000235668d1510 JavaThread "Notification Thread"        daemon [_thread_blocked, id=17340, stack(0x00000049dc600000,0x00000049dc700000) (1024K)]
+  0x00000235668d56f0 JavaThread "Common-Cleaner"             daemon [_thread_blocked, id=40308, stack(0x00000049dc700000,0x00000049dc800000) (1024K)]
+  0x00000235ad801650 JavaThread "Thread-0"                   daemon [_thread_blocked, id=41916, stack(0x00000049dd000000,0x00000049dd100000) (1024K)]
+Total: 12
+
+Other Threads:
+  0x00000235666bad60 VMThread "VM Thread"                           [id=24596, stack(0x00000049dbb00000,0x00000049dbc00000) (1024K)]
+  0x000002356368ed50 WatcherThread "VM Periodic Task Thread"        [id=11872, stack(0x00000049dba00000,0x00000049dbb00000) (1024K)]
+  0x0000023541470bf0 WorkerThread "GC Thread#0"                     [id=21404, stack(0x00000049db500000,0x00000049db600000) (1024K)]
+  0x00000235634a7f20 ConcurrentGCThread "G1 Main Marker"            [id=28456, stack(0x00000049db600000,0x00000049db700000) (1024K)]
+  0x00000235634a8a20 WorkerThread "G1 Conc#0"                       [id=10292, stack(0x00000049db700000,0x00000049db800000) (1024K)]
+  0x000002356355f830 ConcurrentGCThread "G1 Refine#0"               [id=5908, stack(0x00000049db800000,0x00000049db900000) (1024K)]
+  0x0000023563561060 ConcurrentGCThread "G1 Service"                [id=48588, stack(0x00000049db900000,0x00000049dba00000) (1024K)]
+Total: 7
+
+Threads with active compile tasks:
+Total: 0
+
+VM state: not at safepoint (normal execution)
+
+VM Mutex/Monitor currently owned by a thread: None
+
+Heap address: 0x0000000605c00000, size: 8100 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+
+CDS archive(s) mapped at: [0x0000023567000000-0x0000023567c80000-0x0000023567c80000), size 13107200, SharedBaseAddress: 0x0000023567000000, ArchiveRelocationMode: 1.
+Compressed class space mapped at: 0x0000023568000000-0x00000235a8000000, reserved size: 1073741824
+Narrow klass base: 0x0000023567000000, Narrow klass shift: 0, Narrow klass range: 0x100000000
+
+GC Precious Log:
+ CardTable entry size: 512
+ Card Set container configuration: InlinePtr #cards 4 size 8 Array Of Cards #cards 32 size 80 Howl #buckets 8 coarsen threshold 7372 Howl Bitmap #cards 1024 size 144 coarsen threshold 921 Card regions per heap region 1 cards per card region 8192
+ CPUs: 20 total, 20 available
+ Memory: 32386M
+ Large Page Support: Disabled
+ NUMA Support: Disabled
+ Compressed Oops: Enabled (Zero based)
+ Heap Region Size: 4M
+ Heap Min Capacity: 8M
+ Heap Initial Capacity: 508M
+ Heap Max Capacity: 8100M
+ Pre-touch: Disabled
+ Parallel Workers: 15
+ Concurrent Workers: 4
+ Concurrent Refinement Workers: 15
+ Periodic GC: Disabled
+
+Heap:
+ garbage-first heap   total 520192K, used 16384K [0x0000000605c00000, 0x0000000800000000)
+  region size 4096K, 6 young (24576K), 0 survivors (0K)
+ Metaspace       used 6753K, committed 6976K, reserved 1114112K
+  class space    used 446K, committed 576K, reserved 1048576K
+
+Heap Regions: E=young(eden), S=young(survivor), O=old, HS=humongous(starts), HC=humongous(continues), CS=collection set, F=free, TAMS=top-at-mark-start, PB=parsable bottom
+|   0|0x0000000605c00000, 0x0000000605c00000, 0x0000000606000000|  0%| F|  |TAMS 0x0000000605c00000| PB 0x0000000605c00000| Untracked 
+|   1|0x0000000606000000, 0x0000000606000000, 0x0000000606400000|  0%| F|  |TAMS 0x0000000606000000| PB 0x0000000606000000| Untracked 
+|   2|0x0000000606400000, 0x0000000606400000, 0x0000000606800000|  0%| F|  |TAMS 0x0000000606400000| PB 0x0000000606400000| Untracked 
+|   3|0x0000000606800000, 0x0000000606800000, 0x0000000606c00000|  0%| F|  |TAMS 0x0000000606800000| PB 0x0000000606800000| Untracked 
+|   4|0x0000000606c00000, 0x0000000606c00000, 0x0000000607000000|  0%| F|  |TAMS 0x0000000606c00000| PB 0x0000000606c00000| Untracked 
+|   5|0x0000000607000000, 0x0000000607000000, 0x0000000607400000|  0%| F|  |TAMS 0x0000000607000000| PB 0x0000000607000000| Untracked 
+|   6|0x0000000607400000, 0x0000000607400000, 0x0000000607800000|  0%| F|  |TAMS 0x0000000607400000| PB 0x0000000607400000| Untracked 
+|   7|0x0000000607800000, 0x0000000607800000, 0x0000000607c00000|  0%| F|  |TAMS 0x0000000607800000| PB 0x0000000607800000| Untracked 
+|   8|0x0000000607c00000, 0x0000000607c00000, 0x0000000608000000|  0%| F|  |TAMS 0x0000000607c00000| PB 0x0000000607c00000| Untracked 
+|   9|0x0000000608000000, 0x0000000608000000, 0x0000000608400000|  0%| F|  |TAMS 0x0000000608000000| PB 0x0000000608000000| Untracked 
+|  10|0x0000000608400000, 0x0000000608400000, 0x0000000608800000|  0%| F|  |TAMS 0x0000000608400000| PB 0x0000000608400000| Untracked 
+|  11|0x0000000608800000, 0x0000000608800000, 0x0000000608c00000|  0%| F|  |TAMS 0x0000000608800000| PB 0x0000000608800000| Untracked 
+|  12|0x0000000608c00000, 0x0000000608c00000, 0x0000000609000000|  0%| F|  |TAMS 0x0000000608c00000| PB 0x0000000608c00000| Untracked 
+|  13|0x0000000609000000, 0x0000000609000000, 0x0000000609400000|  0%| F|  |TAMS 0x0000000609000000| PB 0x0000000609000000| Untracked 
+|  14|0x0000000609400000, 0x0000000609400000, 0x0000000609800000|  0%| F|  |TAMS 0x0000000609400000| PB 0x0000000609400000| Untracked 
+|  15|0x0000000609800000, 0x0000000609800000, 0x0000000609c00000|  0%| F|  |TAMS 0x0000000609800000| PB 0x0000000609800000| Untracked 
+|  16|0x0000000609c00000, 0x0000000609c00000, 0x000000060a000000|  0%| F|  |TAMS 0x0000000609c00000| PB 0x0000000609c00000| Untracked 
+|  17|0x000000060a000000, 0x000000060a000000, 0x000000060a400000|  0%| F|  |TAMS 0x000000060a000000| PB 0x000000060a000000| Untracked 
+|  18|0x000000060a400000, 0x000000060a400000, 0x000000060a800000|  0%| F|  |TAMS 0x000000060a400000| PB 0x000000060a400000| Untracked 
+|  19|0x000000060a800000, 0x000000060a800000, 0x000000060ac00000|  0%| F|  |TAMS 0x000000060a800000| PB 0x000000060a800000| Untracked 
+|  20|0x000000060ac00000, 0x000000060ac00000, 0x000000060b000000|  0%| F|  |TAMS 0x000000060ac00000| PB 0x000000060ac00000| Untracked 
+|  21|0x000000060b000000, 0x000000060b000000, 0x000000060b400000|  0%| F|  |TAMS 0x000000060b000000| PB 0x000000060b000000| Untracked 
+|  22|0x000000060b400000, 0x000000060b400000, 0x000000060b800000|  0%| F|  |TAMS 0x000000060b400000| PB 0x000000060b400000| Untracked 
+|  23|0x000000060b800000, 0x000000060b800000, 0x000000060bc00000|  0%| F|  |TAMS 0x000000060b800000| PB 0x000000060b800000| Untracked 
+|  24|0x000000060bc00000, 0x000000060bc00000, 0x000000060c000000|  0%| F|  |TAMS 0x000000060bc00000| PB 0x000000060bc00000| Untracked 
+|  25|0x000000060c000000, 0x000000060c000000, 0x000000060c400000|  0%| F|  |TAMS 0x000000060c000000| PB 0x000000060c000000| Untracked 
+|  26|0x000000060c400000, 0x000000060c400000, 0x000000060c800000|  0%| F|  |TAMS 0x000000060c400000| PB 0x000000060c400000| Untracked 
+|  27|0x000000060c800000, 0x000000060c800000, 0x000000060cc00000|  0%| F|  |TAMS 0x000000060c800000| PB 0x000000060c800000| Untracked 
+|  28|0x000000060cc00000, 0x000000060cc00000, 0x000000060d000000|  0%| F|  |TAMS 0x000000060cc00000| PB 0x000000060cc00000| Untracked 
+|  29|0x000000060d000000, 0x000000060d000000, 0x000000060d400000|  0%| F|  |TAMS 0x000000060d000000| PB 0x000000060d000000| Untracked 
+|  30|0x000000060d400000, 0x000000060d400000, 0x000000060d800000|  0%| F|  |TAMS 0x000000060d400000| PB 0x000000060d400000| Untracked 
+|  31|0x000000060d800000, 0x000000060d800000, 0x000000060dc00000|  0%| F|  |TAMS 0x000000060d800000| PB 0x000000060d800000| Untracked 
+|  32|0x000000060dc00000, 0x000000060dc00000, 0x000000060e000000|  0%| F|  |TAMS 0x000000060dc00000| PB 0x000000060dc00000| Untracked 
+|  33|0x000000060e000000, 0x000000060e000000, 0x000000060e400000|  0%| F|  |TAMS 0x000000060e000000| PB 0x000000060e000000| Untracked 
+|  34|0x000000060e400000, 0x000000060e400000, 0x000000060e800000|  0%| F|  |TAMS 0x000000060e400000| PB 0x000000060e400000| Untracked 
+|  35|0x000000060e800000, 0x000000060e800000, 0x000000060ec00000|  0%| F|  |TAMS 0x000000060e800000| PB 0x000000060e800000| Untracked 
+|  36|0x000000060ec00000, 0x000000060ec00000, 0x000000060f000000|  0%| F|  |TAMS 0x000000060ec00000| PB 0x000000060ec00000| Untracked 
+|  37|0x000000060f000000, 0x000000060f000000, 0x000000060f400000|  0%| F|  |TAMS 0x000000060f000000| PB 0x000000060f000000| Untracked 
+|  38|0x000000060f400000, 0x000000060f400000, 0x000000060f800000|  0%| F|  |TAMS 0x000000060f400000| PB 0x000000060f400000| Untracked 
+|  39|0x000000060f800000, 0x000000060f800000, 0x000000060fc00000|  0%| F|  |TAMS 0x000000060f800000| PB 0x000000060f800000| Untracked 
+|  40|0x000000060fc00000, 0x000000060fc00000, 0x0000000610000000|  0%| F|  |TAMS 0x000000060fc00000| PB 0x000000060fc00000| Untracked 
+|  41|0x0000000610000000, 0x0000000610000000, 0x0000000610400000|  0%| F|  |TAMS 0x0000000610000000| PB 0x0000000610000000| Untracked 
+|  42|0x0000000610400000, 0x0000000610400000, 0x0000000610800000|  0%| F|  |TAMS 0x0000000610400000| PB 0x0000000610400000| Untracked 
+|  43|0x0000000610800000, 0x0000000610800000, 0x0000000610c00000|  0%| F|  |TAMS 0x0000000610800000| PB 0x0000000610800000| Untracked 
+|  44|0x0000000610c00000, 0x0000000610c00000, 0x0000000611000000|  0%| F|  |TAMS 0x0000000610c00000| PB 0x0000000610c00000| Untracked 
+|  45|0x0000000611000000, 0x0000000611000000, 0x0000000611400000|  0%| F|  |TAMS 0x0000000611000000| PB 0x0000000611000000| Untracked 
+|  46|0x0000000611400000, 0x0000000611400000, 0x0000000611800000|  0%| F|  |TAMS 0x0000000611400000| PB 0x0000000611400000| Untracked 
+|  47|0x0000000611800000, 0x0000000611800000, 0x0000000611c00000|  0%| F|  |TAMS 0x0000000611800000| PB 0x0000000611800000| Untracked 
+|  48|0x0000000611c00000, 0x0000000611c00000, 0x0000000612000000|  0%| F|  |TAMS 0x0000000611c00000| PB 0x0000000611c00000| Untracked 
+|  49|0x0000000612000000, 0x0000000612000000, 0x0000000612400000|  0%| F|  |TAMS 0x0000000612000000| PB 0x0000000612000000| Untracked 
+|  50|0x0000000612400000, 0x0000000612400000, 0x0000000612800000|  0%| F|  |TAMS 0x0000000612400000| PB 0x0000000612400000| Untracked 
+|  51|0x0000000612800000, 0x0000000612800000, 0x0000000612c00000|  0%| F|  |TAMS 0x0000000612800000| PB 0x0000000612800000| Untracked 
+|  52|0x0000000612c00000, 0x0000000612c00000, 0x0000000613000000|  0%| F|  |TAMS 0x0000000612c00000| PB 0x0000000612c00000| Untracked 
+|  53|0x0000000613000000, 0x0000000613000000, 0x0000000613400000|  0%| F|  |TAMS 0x0000000613000000| PB 0x0000000613000000| Untracked 
+|  54|0x0000000613400000, 0x0000000613400000, 0x0000000613800000|  0%| F|  |TAMS 0x0000000613400000| PB 0x0000000613400000| Untracked 
+|  55|0x0000000613800000, 0x0000000613800000, 0x0000000613c00000|  0%| F|  |TAMS 0x0000000613800000| PB 0x0000000613800000| Untracked 
+|  56|0x0000000613c00000, 0x0000000613c00000, 0x0000000614000000|  0%| F|  |TAMS 0x0000000613c00000| PB 0x0000000613c00000| Untracked 
+|  57|0x0000000614000000, 0x0000000614000000, 0x0000000614400000|  0%| F|  |TAMS 0x0000000614000000| PB 0x0000000614000000| Untracked 
+|  58|0x0000000614400000, 0x0000000614400000, 0x0000000614800000|  0%| F|  |TAMS 0x0000000614400000| PB 0x0000000614400000| Untracked 
+|  59|0x0000000614800000, 0x0000000614800000, 0x0000000614c00000|  0%| F|  |TAMS 0x0000000614800000| PB 0x0000000614800000| Untracked 
+|  60|0x0000000614c00000, 0x0000000614c00000, 0x0000000615000000|  0%| F|  |TAMS 0x0000000614c00000| PB 0x0000000614c00000| Untracked 
+|  61|0x0000000615000000, 0x0000000615000000, 0x0000000615400000|  0%| F|  |TAMS 0x0000000615000000| PB 0x0000000615000000| Untracked 
+|  62|0x0000000615400000, 0x0000000615400000, 0x0000000615800000|  0%| F|  |TAMS 0x0000000615400000| PB 0x0000000615400000| Untracked 
+|  63|0x0000000615800000, 0x0000000615800000, 0x0000000615c00000|  0%| F|  |TAMS 0x0000000615800000| PB 0x0000000615800000| Untracked 
+|  64|0x0000000615c00000, 0x0000000615c00000, 0x0000000616000000|  0%| F|  |TAMS 0x0000000615c00000| PB 0x0000000615c00000| Untracked 
+|  65|0x0000000616000000, 0x0000000616000000, 0x0000000616400000|  0%| F|  |TAMS 0x0000000616000000| PB 0x0000000616000000| Untracked 
+|  66|0x0000000616400000, 0x0000000616400000, 0x0000000616800000|  0%| F|  |TAMS 0x0000000616400000| PB 0x0000000616400000| Untracked 
+|  67|0x0000000616800000, 0x0000000616800000, 0x0000000616c00000|  0%| F|  |TAMS 0x0000000616800000| PB 0x0000000616800000| Untracked 
+|  68|0x0000000616c00000, 0x0000000616c00000, 0x0000000617000000|  0%| F|  |TAMS 0x0000000616c00000| PB 0x0000000616c00000| Untracked 
+|  69|0x0000000617000000, 0x0000000617000000, 0x0000000617400000|  0%| F|  |TAMS 0x0000000617000000| PB 0x0000000617000000| Untracked 
+|  70|0x0000000617400000, 0x0000000617400000, 0x0000000617800000|  0%| F|  |TAMS 0x0000000617400000| PB 0x0000000617400000| Untracked 
+|  71|0x0000000617800000, 0x0000000617800000, 0x0000000617c00000|  0%| F|  |TAMS 0x0000000617800000| PB 0x0000000617800000| Untracked 
+|  72|0x0000000617c00000, 0x0000000617c00000, 0x0000000618000000|  0%| F|  |TAMS 0x0000000617c00000| PB 0x0000000617c00000| Untracked 
+|  73|0x0000000618000000, 0x0000000618000000, 0x0000000618400000|  0%| F|  |TAMS 0x0000000618000000| PB 0x0000000618000000| Untracked 
+|  74|0x0000000618400000, 0x0000000618400000, 0x0000000618800000|  0%| F|  |TAMS 0x0000000618400000| PB 0x0000000618400000| Untracked 
+|  75|0x0000000618800000, 0x0000000618800000, 0x0000000618c00000|  0%| F|  |TAMS 0x0000000618800000| PB 0x0000000618800000| Untracked 
+|  76|0x0000000618c00000, 0x0000000618c00000, 0x0000000619000000|  0%| F|  |TAMS 0x0000000618c00000| PB 0x0000000618c00000| Untracked 
+|  77|0x0000000619000000, 0x0000000619000000, 0x0000000619400000|  0%| F|  |TAMS 0x0000000619000000| PB 0x0000000619000000| Untracked 
+|  78|0x0000000619400000, 0x0000000619400000, 0x0000000619800000|  0%| F|  |TAMS 0x0000000619400000| PB 0x0000000619400000| Untracked 
+|  79|0x0000000619800000, 0x0000000619800000, 0x0000000619c00000|  0%| F|  |TAMS 0x0000000619800000| PB 0x0000000619800000| Untracked 
+|  80|0x0000000619c00000, 0x0000000619c00000, 0x000000061a000000|  0%| F|  |TAMS 0x0000000619c00000| PB 0x0000000619c00000| Untracked 
+|  81|0x000000061a000000, 0x000000061a000000, 0x000000061a400000|  0%| F|  |TAMS 0x000000061a000000| PB 0x000000061a000000| Untracked 
+|  82|0x000000061a400000, 0x000000061a400000, 0x000000061a800000|  0%| F|  |TAMS 0x000000061a400000| PB 0x000000061a400000| Untracked 
+|  83|0x000000061a800000, 0x000000061a800000, 0x000000061ac00000|  0%| F|  |TAMS 0x000000061a800000| PB 0x000000061a800000| Untracked 
+|  84|0x000000061ac00000, 0x000000061ac00000, 0x000000061b000000|  0%| F|  |TAMS 0x000000061ac00000| PB 0x000000061ac00000| Untracked 
+|  85|0x000000061b000000, 0x000000061b000000, 0x000000061b400000|  0%| F|  |TAMS 0x000000061b000000| PB 0x000000061b000000| Untracked 
+|  86|0x000000061b400000, 0x000000061b400000, 0x000000061b800000|  0%| F|  |TAMS 0x000000061b400000| PB 0x000000061b400000| Untracked 
+|  87|0x000000061b800000, 0x000000061b800000, 0x000000061bc00000|  0%| F|  |TAMS 0x000000061b800000| PB 0x000000061b800000| Untracked 
+|  88|0x000000061bc00000, 0x000000061bc00000, 0x000000061c000000|  0%| F|  |TAMS 0x000000061bc00000| PB 0x000000061bc00000| Untracked 
+|  89|0x000000061c000000, 0x000000061c000000, 0x000000061c400000|  0%| F|  |TAMS 0x000000061c000000| PB 0x000000061c000000| Untracked 
+|  90|0x000000061c400000, 0x000000061c400000, 0x000000061c800000|  0%| F|  |TAMS 0x000000061c400000| PB 0x000000061c400000| Untracked 
+|  91|0x000000061c800000, 0x000000061c800000, 0x000000061cc00000|  0%| F|  |TAMS 0x000000061c800000| PB 0x000000061c800000| Untracked 
+|  92|0x000000061cc00000, 0x000000061cc00000, 0x000000061d000000|  0%| F|  |TAMS 0x000000061cc00000| PB 0x000000061cc00000| Untracked 
+|  93|0x000000061d000000, 0x000000061d000000, 0x000000061d400000|  0%| F|  |TAMS 0x000000061d000000| PB 0x000000061d000000| Untracked 
+|  94|0x000000061d400000, 0x000000061d400000, 0x000000061d800000|  0%| F|  |TAMS 0x000000061d400000| PB 0x000000061d400000| Untracked 
+|  95|0x000000061d800000, 0x000000061d800000, 0x000000061dc00000|  0%| F|  |TAMS 0x000000061d800000| PB 0x000000061d800000| Untracked 
+|  96|0x000000061dc00000, 0x000000061dc00000, 0x000000061e000000|  0%| F|  |TAMS 0x000000061dc00000| PB 0x000000061dc00000| Untracked 
+|  97|0x000000061e000000, 0x000000061e000000, 0x000000061e400000|  0%| F|  |TAMS 0x000000061e000000| PB 0x000000061e000000| Untracked 
+|  98|0x000000061e400000, 0x000000061e400000, 0x000000061e800000|  0%| F|  |TAMS 0x000000061e400000| PB 0x000000061e400000| Untracked 
+|  99|0x000000061e800000, 0x000000061e800000, 0x000000061ec00000|  0%| F|  |TAMS 0x000000061e800000| PB 0x000000061e800000| Untracked 
+| 100|0x000000061ec00000, 0x000000061ec00000, 0x000000061f000000|  0%| F|  |TAMS 0x000000061ec00000| PB 0x000000061ec00000| Untracked 
+| 101|0x000000061f000000, 0x000000061f000000, 0x000000061f400000|  0%| F|  |TAMS 0x000000061f000000| PB 0x000000061f000000| Untracked 
+| 102|0x000000061f400000, 0x000000061f400000, 0x000000061f800000|  0%| F|  |TAMS 0x000000061f400000| PB 0x000000061f400000| Untracked 
+| 103|0x000000061f800000, 0x000000061f800000, 0x000000061fc00000|  0%| F|  |TAMS 0x000000061f800000| PB 0x000000061f800000| Untracked 
+| 104|0x000000061fc00000, 0x000000061fc00000, 0x0000000620000000|  0%| F|  |TAMS 0x000000061fc00000| PB 0x000000061fc00000| Untracked 
+| 105|0x0000000620000000, 0x0000000620000000, 0x0000000620400000|  0%| F|  |TAMS 0x0000000620000000| PB 0x0000000620000000| Untracked 
+| 106|0x0000000620400000, 0x0000000620400000, 0x0000000620800000|  0%| F|  |TAMS 0x0000000620400000| PB 0x0000000620400000| Untracked 
+| 107|0x0000000620800000, 0x0000000620800000, 0x0000000620c00000|  0%| F|  |TAMS 0x0000000620800000| PB 0x0000000620800000| Untracked 
+| 108|0x0000000620c00000, 0x0000000620c00000, 0x0000000621000000|  0%| F|  |TAMS 0x0000000620c00000| PB 0x0000000620c00000| Untracked 
+| 109|0x0000000621000000, 0x0000000621000000, 0x0000000621400000|  0%| F|  |TAMS 0x0000000621000000| PB 0x0000000621000000| Untracked 
+| 110|0x0000000621400000, 0x0000000621400000, 0x0000000621800000|  0%| F|  |TAMS 0x0000000621400000| PB 0x0000000621400000| Untracked 
+| 111|0x0000000621800000, 0x0000000621800000, 0x0000000621c00000|  0%| F|  |TAMS 0x0000000621800000| PB 0x0000000621800000| Untracked 
+| 112|0x0000000621c00000, 0x0000000621c00000, 0x0000000622000000|  0%| F|  |TAMS 0x0000000621c00000| PB 0x0000000621c00000| Untracked 
+| 113|0x0000000622000000, 0x0000000622000000, 0x0000000622400000|  0%| F|  |TAMS 0x0000000622000000| PB 0x0000000622000000| Untracked 
+| 114|0x0000000622400000, 0x0000000622400000, 0x0000000622800000|  0%| F|  |TAMS 0x0000000622400000| PB 0x0000000622400000| Untracked 
+| 115|0x0000000622800000, 0x0000000622800000, 0x0000000622c00000|  0%| F|  |TAMS 0x0000000622800000| PB 0x0000000622800000| Untracked 
+| 116|0x0000000622c00000, 0x0000000622c00000, 0x0000000623000000|  0%| F|  |TAMS 0x0000000622c00000| PB 0x0000000622c00000| Untracked 
+| 117|0x0000000623000000, 0x0000000623000000, 0x0000000623400000|  0%| F|  |TAMS 0x0000000623000000| PB 0x0000000623000000| Untracked 
+| 118|0x0000000623400000, 0x0000000623400000, 0x0000000623800000|  0%| F|  |TAMS 0x0000000623400000| PB 0x0000000623400000| Untracked 
+| 119|0x0000000623800000, 0x0000000623800000, 0x0000000623c00000|  0%| F|  |TAMS 0x0000000623800000| PB 0x0000000623800000| Untracked 
+| 120|0x0000000623c00000, 0x0000000623c00000, 0x0000000624000000|  0%| F|  |TAMS 0x0000000623c00000| PB 0x0000000623c00000| Untracked 
+| 121|0x0000000624000000, 0x00000006242be620, 0x0000000624400000| 68%| E|  |TAMS 0x0000000624000000| PB 0x0000000624000000| Complete 
+| 122|0x0000000624400000, 0x0000000624800000, 0x0000000624800000|100%| E|CS|TAMS 0x0000000624400000| PB 0x0000000624400000| Complete 
+| 123|0x0000000624800000, 0x0000000624c00000, 0x0000000624c00000|100%| E|CS|TAMS 0x0000000624800000| PB 0x0000000624800000| Complete 
+| 124|0x0000000624c00000, 0x0000000625000000, 0x0000000625000000|100%| E|  |TAMS 0x0000000624c00000| PB 0x0000000624c00000| Complete 
+| 125|0x0000000625000000, 0x0000000625400000, 0x0000000625400000|100%| E|CS|TAMS 0x0000000625000000| PB 0x0000000625000000| Complete 
+| 126|0x0000000625400000, 0x0000000625800000, 0x0000000625800000|100%| E|CS|TAMS 0x0000000625400000| PB 0x0000000625400000| Complete 
+
+Card table byte_map: [0x000002355a520000,0x000002355b500000] _byte_map_base: 0x00000235574f2000
+
+Marking Bits: (CMBitMap*) 0x0000023541471b00
+ Bits: [0x000002355b500000, 0x0000023563390000)
+
+Polling page: 0x000002353f1f0000
+
+Metaspace:
+
+Usage:
+  Non-class:      6.16 MB used.
+      Class:    446.59 KB used.
+       Both:      6.60 MB used.
+
+Virtual space:
+  Non-class space:       64.00 MB reserved,       6.25 MB ( 10%) committed,  1 nodes.
+      Class space:        1.00 GB reserved,     576.00 KB ( <1%) committed,  1 nodes.
+             Both:        1.06 GB reserved,       6.81 MB ( <1%) committed. 
+
+Chunk freelists:
+   Non-Class:  7.78 MB
+       Class:  15.42 MB
+        Both:  23.20 MB
+
+MaxMetaspaceSize: unlimited
+CompressedClassSpaceSize: 1.00 GB
+Initial GC threshold: 21.00 MB
+Current GC threshold: 21.00 MB
+CDS: on
+ - commit_granule_bytes: 65536.
+ - commit_granule_words: 8192.
+ - virtual_space_node_default_size: 8388608.
+ - enlarge_chunks_in_place: 1.
+ - use_allocation_guard: 0.
+
+
+Internal statistics:
+
+num_allocs_failed_limit: 0.
+num_arena_births: 88.
+num_arena_deaths: 0.
+num_vsnodes_births: 2.
+num_vsnodes_deaths: 0.
+num_space_committed: 107.
+num_space_uncommitted: 0.
+num_chunks_returned_to_freelist: 0.
+num_chunks_taken_from_freelist: 280.
+num_chunk_merges: 0.
+num_chunk_splits: 195.
+num_chunks_enlarged: 154.
+num_inconsistent_stats: 0.
+
+CodeHeap 'non-profiled nmethods': size=119168Kb used=606Kb max_used=606Kb free=118561Kb
+ bounds [0x0000023551640000, 0x00000235518b0000, 0x0000023558aa0000]
+CodeHeap 'profiled nmethods': size=119104Kb used=2584Kb max_used=2584Kb free=116519Kb
+ bounds [0x0000023549aa0000, 0x0000023549d30000, 0x0000023550ef0000]
+CodeHeap 'non-nmethods': size=7488Kb used=2179Kb max_used=3863Kb free=5308Kb
+ bounds [0x0000023550ef0000, 0x00000235512c0000, 0x0000023551640000]
+ total_blobs=2669 nmethods=1536 adapters=1038
+ compilation: enabled
+              stopped_count=0, restarted_count=0
+ full_count=0
+
+Compilation events (20 events):
+Event: 49.578 Thread 0x00000235666f6710 nmethod 1522 0x0000023549d20e90 code [0x0000023549d21040, 0x0000023549d211a8]
+Event: 49.580 Thread 0x00000235666e8840 nmethod 1515 0x00000235516d4990 code [0x00000235516d4be0, 0x00000235516d5778]
+Event: 49.581 Thread 0x00000235666f6710 1523  s    3       java.io.FileDescriptor::attach (73 bytes)
+Event: 49.582 Thread 0x00000235666f6710 nmethod 1523 0x0000023549d21290 code [0x0000023549d214e0, 0x0000023549d21fe0]
+Event: 49.582 Thread 0x00000235666f6710 1524       3       java.nio.Buffer::<init> (105 bytes)
+Event: 49.583 Thread 0x00000235666f6710 nmethod 1524 0x0000023549d22310 code [0x0000023549d225c0, 0x0000023549d230a8]
+Event: 49.604 Thread 0x00000235666f6710 1526       3       sun.invoke.util.Wrapper::forBasicType (103 bytes)
+Event: 49.604 Thread 0x00000235666f6710 nmethod 1526 0x0000023549d23490 code [0x0000023549d236a0, 0x0000023549d23b68]
+Event: 49.604 Thread 0x00000235666f6710 1528       3       java.lang.invoke.MethodType::insertParameterTypes (121 bytes)
+Event: 49.605 Thread 0x00000235666f6710 nmethod 1528 0x0000023549d23c10 code [0x0000023549d23f00, 0x0000023549d24df0]
+Event: 49.637 Thread 0x00000235666f6710 1532       3       com.badlogic.gdx.graphics.Pixmap::getPixel (10 bytes)
+Event: 49.637 Thread 0x00000235666f6710 nmethod 1532 0x0000023549d25390 code [0x0000023549d25540, 0x0000023549d256f0]
+Event: 49.637 Thread 0x00000235666f6710 1533       3       com.badlogic.gdx.graphics.g2d.Gdx2DPixmap::getPixel (10 bytes)
+Event: 49.637 Thread 0x00000235666f6710 nmethod 1533 0x0000023549d25810 code [0x0000023549d259c0, 0x0000023549d25b00]
+Event: 49.637 Thread 0x00000235666e8840 1534       4       com.badlogic.gdx.graphics.Pixmap::getPixel (10 bytes)
+Event: 49.638 Thread 0x00000235666e8840 nmethod 1534 0x00000235516d7390 code [0x00000235516d7520, 0x00000235516d75f8]
+Event: 49.638 Thread 0x00000235666e8840 1535       4       jdk.internal.module.SystemModuleFinders$SystemModuleReader::find (59 bytes)
+Event: 49.640 Thread 0x00000235666e8840 nmethod 1535 0x00000235516d7710 code [0x00000235516d78a0, 0x00000235516d7980]
+Event: 49.642 Thread 0x00000235666f6710 1536       3       java.util.concurrent.ConcurrentHashMap::sumCount (60 bytes)
+Event: 49.642 Thread 0x00000235666f6710 nmethod 1536 0x0000023549d25b90 code [0x0000023549d25d40, 0x0000023549d25f88]
+
+GC Heap History (0 events):
+No events
+
+Dll operation events (9 events):
+Event: 0.014 Loaded shared library C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\java.dll
+Event: 0.068 Loaded shared library C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\jsvml.dll
+Event: 0.178 Loaded shared library C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\net.dll
+Event: 0.182 Loaded shared library C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\nio.dll
+Event: 0.188 Loaded shared library C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\zip.dll
+Event: 0.350 Loaded shared library C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\jimage.dll
+Event: 0.363 Loaded shared library C:\Users\nexus\AppData\Local\Temp\libgdxnexus\e2775780\gdx64.dll
+Event: 0.471 Loaded shared library C:\Users\nexus\AppData\Local\Temp\lwjgl_nexus\3.3.3+5\x64\lwjgl.dll
+Event: 1.394 Loaded shared library C:\Users\nexus\AppData\Local\Temp\lwjgl_nexus\3.3.3+5\x64\lwjgl_opengl.dll
+
+Deoptimization events (20 events):
+Event: 48.692 Thread 0x000002353ee1c8f0 Uncommon trap: trap_request=0xffffff45 fr.pc=0x00000235516bf118 relative=0x00000000000000d8
+Event: 48.692 Thread 0x000002353ee1c8f0 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00000235516bf118 method=com.badlogic.gdx.graphics.glutils.IndexBufferObject.bind()V @ 35 c2
+Event: 48.692 Thread 0x000002353ee1c8f0 DEOPT PACKING pc=0x00000235516bf118 sp=0x00000049db4ff0a0
+Event: 48.692 Thread 0x000002353ee1c8f0 DEOPT UNPACKING pc=0x0000023550f446a2 sp=0x00000049db4ff040 mode 2
+Event: 48.737 Thread 0x000002353ee1c8f0 Uncommon trap: trap_request=0xffffff45 fr.pc=0x000002355168a53c relative=0x000000000000065c
+Event: 48.737 Thread 0x000002353ee1c8f0 Uncommon trap: reason=unstable_if action=reinterpret pc=0x000002355168a53c method=java.lang.StringLatin1.newString([BII)Ljava/lang/String; @ 1 c2
+Event: 48.737 Thread 0x000002353ee1c8f0 DEOPT PACKING pc=0x000002355168a53c sp=0x00000049db4feda0
+Event: 48.737 Thread 0x000002353ee1c8f0 DEOPT UNPACKING pc=0x0000023550f446a2 sp=0x00000049db4fed00 mode 2
+Event: 48.740 Thread 0x000002353ee1c8f0 Uncommon trap: trap_request=0xffffff45 fr.pc=0x00000235516b6d28 relative=0x00000000000000e8
+Event: 48.740 Thread 0x000002353ee1c8f0 Uncommon trap: reason=unstable_if action=reinterpret pc=0x00000235516b6d28 method=com.badlogic.gdx.math.Vector3.nor()Lcom/badlogic/gdx/math/Vector3; @ 8 c2
+Event: 48.740 Thread 0x000002353ee1c8f0 DEOPT PACKING pc=0x00000235516b6d28 sp=0x00000049db4fef60
+Event: 48.740 Thread 0x000002353ee1c8f0 DEOPT UNPACKING pc=0x0000023550f446a2 sp=0x00000049db4feef8 mode 2
+Event: 48.745 Thread 0x000002353ee1c8f0 Uncommon trap: trap_request=0xffffff76 fr.pc=0x000002355169ea20 relative=0x0000000000000200
+Event: 48.745 Thread 0x000002353ee1c8f0 Uncommon trap: reason=predicate action=maybe_recompile pc=0x000002355169ea20 method=java.util.Arrays.fill([Ljava/lang/Object;IILjava/lang/Object;)V @ 13 c2
+Event: 48.745 Thread 0x000002353ee1c8f0 DEOPT PACKING pc=0x000002355169ea20 sp=0x00000049db4fe830
+Event: 48.745 Thread 0x000002353ee1c8f0 DEOPT UNPACKING pc=0x0000023550f446a2 sp=0x00000049db4fe800 mode 2
+Event: 48.778 Thread 0x000002353ee1c8f0 Uncommon trap: trap_request=0xffffff45 fr.pc=0x0000023551690958 relative=0x00000000000001b8
+Event: 48.778 Thread 0x000002353ee1c8f0 Uncommon trap: reason=unstable_if action=reinterpret pc=0x0000023551690958 method=com.badlogic.gdx.utils.Array.add(Ljava/lang/Object;)V @ 11 c2
+Event: 48.778 Thread 0x000002353ee1c8f0 DEOPT PACKING pc=0x0000023551690958 sp=0x00000049db4fed60
+Event: 48.778 Thread 0x000002353ee1c8f0 DEOPT UNPACKING pc=0x0000023550f446a2 sp=0x00000049db4fed20 mode 2
+
+Classes loaded (20 events):
+Event: 2.036 Loading class java/util/NoSuchElementException
+Event: 2.036 Loading class java/util/NoSuchElementException done
+Event: 2.121 Loading class java/io/UnsupportedEncodingException
+Event: 2.122 Loading class java/io/UnsupportedEncodingException done
+Event: 2.122 Loading class java/io/Reader
+Event: 2.122 Loading class java/io/Reader done
+Event: 2.122 Loading class java/io/InputStreamReader
+Event: 2.122 Loading class java/io/InputStreamReader done
+Event: 2.163 Loading class java/io/BufferedReader
+Event: 2.163 Loading class java/io/BufferedReader done
+Event: 2.165 Loading class sun/nio/cs/StreamDecoder
+Event: 2.165 Loading class sun/nio/cs/StreamDecoder done
+Event: 2.166 Loading class sun/nio/cs/UTF_8$Decoder
+Event: 2.166 Loading class sun/nio/cs/UTF_8$Decoder done
+Event: 49.595 Loading class java/util/concurrent/ArrayBlockingQueue
+Event: 49.596 Loading class java/util/concurrent/ArrayBlockingQueue done
+Event: 49.600 Loading class java/lang/SecurityException
+Event: 49.600 Loading class java/lang/SecurityException done
+Event: 49.601 Loading class java/io/StringWriter
+Event: 49.601 Loading class java/io/StringWriter done
+
+Classes unloaded (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (20 events):
+Event: 0.573 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x00000006253f0de8}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, java.lang.Object, int)'> (0x00000006253f0de8) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 0.577 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x0000000624c029a8}: 'int java.lang.invoke.DirectMethodHandle$Holder.invokeStaticInit(java.lang.Object, java.lang.Object, long, long)'> (0x0000000624c029a8) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 0.578 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x0000000624c08450}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, java.lang.Object, long)'> (0x0000000624c08450) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 0.579 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x0000000624c0c340}: 'java.lang.Object java.lang.invoke.Invokers$Holder.linkToTargetMethod(java.lang.Object, long, java.lang.Object)'> (0x0000000624c0c340) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 0.581 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x0000000624c13588}: 'int java.lang.invoke.DirectMethodHandle$Holder.invokeStaticInit(java.lang.Object, java.lang.Object, java.lang.Object, long)'> (0x0000000624c13588) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 0.619 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x0000000624c9b178}> (0x0000000624c9b178) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 0.619 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x0000000624c9b508}> (0x0000000624c9b508) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 0.671 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x0000000624d49840}> (0x0000000624d49840) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 0.671 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x0000000624d49ba0}> (0x0000000624d49ba0) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 0.680 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x0000000624d50e48}: 'int java.lang.invoke.Invokers$Holder.invokeExact_MT(java.lang.Object, java.lang.Object)'> (0x0000000624d50e48) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 0.828 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x0000000624e09028}> (0x0000000624e09028) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 0.828 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x0000000624e093a8}> (0x0000000624e093a8) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1.059 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x0000000624e47d70}: 'java.lang.Object java.lang.invoke.DirectMethodHandle$Holder.newInvokeSpecial(java.lang.Object, long)'> (0x0000000624e47d70) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 1.380 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x000000062485f580}: 'void java.lang.System.load(java.lang.String, java.lang.Class)'> (0x000000062485f580) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 1.382 Thread 0x000002353ee1c8f0 Exception <a 'java/lang/NoSuchMethodError'{0x0000000624861ff0}: 'void java.lang.System.loadLibrary(java.lang.String, java.lang.Class)'> (0x0000000624861ff0) 
+thrown [s\src\hotspot\share\interpreter\linkResolver.cpp, line 773]
+Event: 1.391 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x00000006248730b0}> (0x00000006248730b0) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1.391 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x0000000624873450}> (0x0000000624873450) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1.400 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x000000062487fd18}> (0x000000062487fd18) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 1.400 Thread 0x000002353ee1c8f0 Exception <a 'sun/nio/fs/WindowsException'{0x000000062487ffe8}> (0x000000062487ffe8) 
+thrown [s\src\hotspot\share\prims\jni.cpp, line 520]
+Event: 48.692 Thread 0x000002353ee1c8f0 Implicit null exception at 0x00000235516a9bb9 to 0x00000235516a9e50
+
+ZGC Phase Switch (0 events):
+No events
+
+VM Operations (16 events):
+Event: 0.194 Executing VM operation: HandshakeAllThreads (Deoptimize)
+Event: 0.194 Executing VM operation: HandshakeAllThreads (Deoptimize) done
+Event: 0.357 Executing VM operation: HandshakeAllThreads (Deoptimize)
+Event: 0.357 Executing VM operation: HandshakeAllThreads (Deoptimize) done
+Event: 0.415 Executing VM operation: HandshakeAllThreads (Deoptimize)
+Event: 0.415 Executing VM operation: HandshakeAllThreads (Deoptimize) done
+Event: 1.421 Executing VM operation: Cleanup
+Event: 1.641 Executing VM operation: Cleanup done
+Event: 2.643 Executing VM operation: Cleanup
+Event: 2.644 Executing VM operation: Cleanup done
+Event: 10.694 Executing VM operation: Cleanup
+Event: 10.694 Executing VM operation: Cleanup done
+Event: 13.733 Executing VM operation: Cleanup
+Event: 13.733 Executing VM operation: Cleanup done
+Event: 49.056 Executing VM operation: Cleanup
+Event: 49.056 Executing VM operation: Cleanup done
+
+Memory protections (0 events):
+No events
+
+Nmethod flushes (0 events):
+No events
+
+Events (20 events):
+Event: 0.064 Thread 0x000002353ee1c8f0 Thread added: 0x00000235666e2a10
+Event: 0.064 Thread 0x000002353ee1c8f0 Thread added: 0x00000235666e38f0
+Event: 0.064 Thread 0x000002353ee1c8f0 Thread added: 0x00000235666e4e40
+Event: 0.064 Thread 0x000002353ee1c8f0 Thread added: 0x00000235666e8840
+Event: 0.064 Thread 0x000002353ee1c8f0 Thread added: 0x00000235666f6710
+Event: 0.155 Thread 0x00000235666f6710 Thread added: 0x000002356686b850
+Event: 0.157 Thread 0x000002356686b850 Thread added: 0x0000023566882cf0
+Event: 0.161 Thread 0x000002353ee1c8f0 Thread added: 0x00000235668d1510
+Event: 0.166 Thread 0x000002353ee1c8f0 Thread added: 0x00000235668d56f0
+Event: 0.247 Thread 0x00000235666e8840 Thread added: 0x00000235668d43f0
+Event: 0.825 Thread 0x0000023566882cf0 Thread added: 0x00000235ac48ec90
+Event: 1.086 Thread 0x000002353ee1c8f0 Thread added: 0x00000235ad801650
+Event: 1.370 Thread 0x00000235668d43f0 Thread exited: 0x00000235668d43f0
+Event: 4.281 Thread 0x00000235ac48ec90 Thread exited: 0x00000235ac48ec90
+Event: 5.515 Thread 0x0000023566882cf0 Thread exited: 0x0000023566882cf0
+Event: 8.599 Thread 0x000002356686b850 Thread added: 0x00000235ad8192c0
+Event: 8.599 Thread 0x000002356686b850 Thread added: 0x00000235ae2fb440
+Event: 9.529 Thread 0x00000235ae2fb440 Thread exited: 0x00000235ae2fb440
+Event: 9.546 Thread 0x00000235ad8192c0 Thread exited: 0x00000235ad8192c0
+Event: 9.579 Thread 0x000002356686b850 Thread exited: 0x000002356686b850
+
+
+Dynamic libraries:
+0x00007ff7d8050000 - 0x00007ff7d805e000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\java.exe
+0x00007ffbed870000 - 0x00007ffbedadd000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ffbec720000 - 0x00007ffbec7eb000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ffbeac90000 - 0x00007ffbeb097000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ffbeb0a0000 - 0x00007ffbeb1ec000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffbb4500000 - 0x00007ffbb451e000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\VCRUNTIME140.dll
+0x00007ffbb5610000 - 0x00007ffbb5628000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\jli.dll
+0x00007ffbec4b0000 - 0x00007ffbec68f000 	C:\WINDOWS\System32\USER32.dll
+0x00007ffbeb390000 - 0x00007ffbeb3b7000 	C:\WINDOWS\System32\win32u.dll
+0x00007ffbeca10000 - 0x00007ffbeca3b000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ffbceaa0000 - 0x00007ffbced31000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9818_none_3e071914e3359bdd\COMCTL32.dll
+0x00007ffbeaaa0000 - 0x00007ffbeabc9000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ffbec910000 - 0x00007ffbec9b9000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ffbea9f0000 - 0x00007ffbeaa93000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ffbecb80000 - 0x00007ffbecbb1000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ffbd3d40000 - 0x00007ffbd3d4c000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\vcruntime140_1.dll
+0x00007ffb92c00000 - 0x00007ffb92c8d000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\msvcp140.dll
+0x00007ffb26a80000 - 0x00007ffb27810000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\server\jvm.dll
+0x00007ffbeb510000 - 0x00007ffbeb5cc000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ffbeca40000 - 0x00007ffbecae8000 	C:\WINDOWS\System32\sechost.dll
+0x00007ffbebed0000 - 0x00007ffbebfe8000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ffbed790000 - 0x00007ffbed810000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ffbea840000 - 0x00007ffbea89e000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ffbdfc20000 - 0x00007ffbdfc2b000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ffbdd9e0000 - 0x00007ffbdda16000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ffbea820000 - 0x00007ffbea835000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ffbe9670000 - 0x00007ffbe968b000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ffbd39e0000 - 0x00007ffbd39ea000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\jimage.dll
+0x00007ffbe7e10000 - 0x00007ffbe805c000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ffbeba60000 - 0x00007ffbebe04000 	C:\WINDOWS\System32\combase.dll
+0x00007ffbeb800000 - 0x00007ffbeb8da000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ffbd7270000 - 0x00007ffbd72ab000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ffbeb450000 - 0x00007ffbeb4fc000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007ffbb2000000 - 0x00007ffbb201f000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\java.dll
+0x00007ffbecbc0000 - 0x00007ffbed38c000 	C:\WINDOWS\System32\SHELL32.dll
+0x00007ffbe83e0000 - 0x00007ffbe8ca4000 	C:\WINDOWS\SYSTEM32\windows.storage.dll
+0x00007ffbed620000 - 0x00007ffbed718000 	C:\WINDOWS\System32\SHCORE.dll
+0x00007ffbeb5e0000 - 0x00007ffbeb648000 	C:\WINDOWS\System32\shlwapi.dll
+0x00007ffbea900000 - 0x00007ffbea929000 	C:\WINDOWS\SYSTEM32\profapi.dll
+0x00007ffba0810000 - 0x00007ffba08e7000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\jsvml.dll
+0x00007ffbd06a0000 - 0x00007ffbd06b0000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\net.dll
+0x00007ffbe0ab0000 - 0x00007ffbe0bd3000 	C:\WINDOWS\SYSTEM32\WINHTTP.dll
+0x00007ffbe9c40000 - 0x00007ffbe9cab000 	C:\WINDOWS\system32\mswsock.dll
+0x00007ffbb0400000 - 0x00007ffbb0416000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\nio.dll
+0x00007ffbaf960000 - 0x00007ffbaf978000 	C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\zip.dll
+0x00007ffbc29b0000 - 0x00007ffbc29d7000 	C:\Users\nexus\AppData\Local\Temp\libgdxnexus\e2775780\gdx64.dll
+0x00007ffba1180000 - 0x00007ffba11fb000 	C:\Users\nexus\AppData\Local\Temp\lwjgl_nexus\3.3.3+5\x64\lwjgl.dll
+0x00007ffb61290000 - 0x00007ffb61500000 	C:\Users\nexus\AppData\Local\Temp\lwjgl_nexus\3.3.3+5\x64\jemalloc.dll
+0x00007ffba0ba0000 - 0x00007ffba0c22000 	C:\Users\nexus\AppData\Local\Temp\lwjgl_nexus\3.3.3+5\x64\glfw.dll
+0x00007ffbbd6d0000 - 0x00007ffbbd71b000 	C:\WINDOWS\SYSTEM32\dinput8.dll
+0x00007ffbc50f0000 - 0x00007ffbc510c000 	C:\WINDOWS\SYSTEM32\xinput1_4.dll
+0x00007ffbea5c0000 - 0x00007ffbea5f6000 	C:\WINDOWS\SYSTEM32\DEVOBJ.dll
+0x00007ffbea560000 - 0x00007ffbea5b2000 	C:\WINDOWS\SYSTEM32\cfgmgr32.dll
+0x00007ffbe79d0000 - 0x00007ffbe79fe000 	C:\WINDOWS\SYSTEM32\dwmapi.dll
+0x00007ffbc6720000 - 0x00007ffbc6924000 	C:\WINDOWS\SYSTEM32\inputhost.dll
+0x00007ffbe6ec0000 - 0x00007ffbe6fed000 	C:\WINDOWS\SYSTEM32\CoreMessaging.dll
+0x00007ffbe7630000 - 0x00007ffbe76d9000 	C:\WINDOWS\system32\uxtheme.dll
+0x00007ffbe9f50000 - 0x00007ffbe9f5c000 	C:\WINDOWS\SYSTEM32\CRYPTBASE.DLL
+0x00007ffbeb8f0000 - 0x00007ffbeba4d000 	C:\WINDOWS\System32\MSCTF.dll
+0x00007ffb9cde0000 - 0x00007ffb9cfa7000 	C:\Users\nexus\AppData\Local\Temp\lwjgl_nexus\3.3.3+5\x64\OpenAL.dll
+0x00007ffbeb650000 - 0x00007ffbeb7e9000 	C:\WINDOWS\System32\ole32.dll
+0x00007ffbebe10000 - 0x00007ffbebebf000 	C:\WINDOWS\System32\clbcatq.dll
+0x00007ffbdf540000 - 0x00007ffbdf5da000 	C:\WINDOWS\System32\MMDevApi.dll
+0x00007ffbde880000 - 0x00007ffbdea34000 	C:\WINDOWS\SYSTEM32\AUDIOSES.DLL
+0x00007ffbe7a50000 - 0x00007ffbe7a64000 	C:\WINDOWS\SYSTEM32\resourcepolicyclient.dll
+0x00007ffb5af40000 - 0x00007ffb5b04c000 	C:\WINDOWS\SYSTEM32\opengl32.dll
+0x00007ffba1bd0000 - 0x00007ffba1c08000 	C:\WINDOWS\SYSTEM32\GLU32.dll
+0x00007ffbe7810000 - 0x00007ffbe785a000 	C:\WINDOWS\SYSTEM32\dxcore.dll
+0x00007ffbeb200000 - 0x00007ffbeb37e000 	C:\WINDOWS\System32\CRYPT32.dll
+0x00007ffbe24c0000 - 0x00007ffbe2520000 	C:\WINDOWS\SYSTEM32\directxdatabasehelper.dll
+0x00007ffbd45a0000 - 0x00007ffbd45bd000 	C:\WINDOWS\SYSTEM32\windows.staterepositorycore.dll
+0x00007ffb1efe0000 - 0x00007ffb20104000 	C:\WINDOWS\System32\DriverStore\FileRepository\iigd_dch.inf_amd64_9741ef1f4093481f\igxelpicd64.dll
+0x00007ffbe7860000 - 0x00007ffbe79a1000 	C:\WINDOWS\system32\dxgi.dll
+0x00007ffb635e0000 - 0x00007ffb6372c000 	C:\WINDOWS\System32\DriverStore\FileRepository\iigd_dch.inf_amd64_9741ef1f4093481f\igdml64.dll
+0x00007ffbdb2f0000 - 0x00007ffbdb707000 	C:\WINDOWS\System32\DriverStore\FileRepository\iigd_dch.inf_amd64_9741ef1f4093481f\igdgmm64.dll
+0x00007ffbeb3c0000 - 0x00007ffbeb443000 	C:\WINDOWS\System32\WINTRUST.dll
+0x00007ffbea090000 - 0x00007ffbea0a3000 	C:\WINDOWS\SYSTEM32\MSASN1.dll
+0x00007ffbd75f0000 - 0x00007ffbdb2ec000 	C:\WINDOWS\System32\DriverStore\FileRepository\iigd_dch.inf_amd64_9741ef1f4093481f\igc64.dll
+0x00007ffba1a30000 - 0x00007ffba1a8e000 	C:\Users\nexus\AppData\Local\Temp\lwjgl_nexus\3.3.3+5\x64\lwjgl_opengl.dll
+0x00007ffbb4dc0000 - 0x00007ffbb4e20000 	C:\WINDOWS\system32\ApplicationTargetedFeatureDatabase.dll
+0x00007ffbe1050000 - 0x00007ffbe12a0000 	C:\Windows\System32\twinapi.appcore.dll
+0x00007ffbe16d0000 - 0x00007ffbe183d000 	C:\Windows\System32\WinTypes.dll
+0x00007ffbc0440000 - 0x00007ffbc0585000 	C:\WINDOWS\SYSTEM32\textinputframework.dll
+0x00007ffbddc30000 - 0x00007ffbddf1d000 	C:\WINDOWS\SYSTEM32\CoreUIComponents.dll
+0x00007ffbb97f0000 - 0x00007ffbb9865000 	C:\WINDOWS\system32\Oleacc.dll
+0x00007ffbe1cc0000 - 0x00007ffbe1d84000 	C:\WINDOWS\SYSTEM32\mscms.dll
+0x00007ffbd3c80000 - 0x00007ffbd3ccb000 	C:\WINDOWS\SYSTEM32\icm32.dll
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin;C:\WINDOWS\SYSTEM32;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.9818_none_3e071914e3359bdd;C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin\server;C:\Users\nexus\AppData\Local\Temp\libgdxnexus\e2775780;C:\Users\nexus\AppData\Local\Temp\lwjgl_nexus\3.3.3+5\x64;C:\WINDOWS\System32\DriverStore\FileRepository\iigd_dch.inf_amd64_9741ef1f4093481f
+
+VM Arguments:
+jvm_args: --enable-native-access=ALL-UNNAMED -Dfile.encoding=UTF-8 -Duser.country=US -Duser.language=en -Duser.variant 
+java_command: Main
+java_class_path (initial): C:\Users\nexus\WSU_Coursework\Fall_2026\CS_547\Hex-Machina\build\classes\java\main;C:\Users\nexus\WSU_Coursework\Fall_2026\CS_547\Hex-Machina\build\resources\main;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\com.badlogicgames.gdx\gdx-backend-lwjgl3\1.14.2\b92aa68b24236fcd63d2158439ce8362ef45c05e\gdx-backend-lwjgl3-1.14.2.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\com.badlogicgames.gdx\gdx-platform\1.14.2\95359e0129fe5393bc6f9b597f33e14ae024d0f7\gdx-platform-1.14.2-natives-desktop.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\com.badlogicgames.gdx\gdx\1.14.2\919153aed4ce12001e86c38ac3dc5cdfe1954898\gdx-1.14.2.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-glfw\3.3.3\efa1eb78c5ccd840e9f329717109b5e892d72f8e\lwjgl-glfw-3.3.3.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-glfw\3.3.3\a03684c5e4b1b1dbbe0d29dbbdc27b985b6840f2\lwjgl-glfw-3.3.3-natives-linux.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-glfw\3.3.3\d9af485c32545b37dd5359b163161d42d7534dcf\lwjgl-glfw-3.3.3-natives-linux-arm32.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-glfw\3.3.3\492a0f11f85b85899a6568f07511160c1b87cd38\lwjgl-glfw-3.3.3-natives-linux-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-glfw\3.3.3\a1bf400f6bc64e6195596cb1430dafda46090751\lwjgl-glfw-3.3.3-natives-macos.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-glfw\3.3.3\ee8cc78d0a4a5b3b4600fade6d927c9fc320c858\lwjgl-glfw-3.3.3-natives-macos-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-glfw\3.3.3\e449e28b4891fc423c54c85fbc5bb0b9efece67a\lwjgl-glfw-3.3.3-natives-windows.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-glfw\3.3.3\32334f3fd5270a59bad9939a93115acb6de36dcf\lwjgl-glfw-3.3.3-natives-windows-x86.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-jemalloc\3.3.3\b543467b7ff3c6920539a88ee602d34098628be5\lwjgl-jemalloc-3.3.3.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-jemalloc\3.3.3\4f86728bf449b1dd61251c4e0ac01df1389cb51e\lwjgl-jemalloc-3.3.3-natives-linux.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-jemalloc\3.3.3\109b6931880d02d4e65ced38928a16e41d19873e\lwjgl-jemalloc-3.3.3-natives-linux-arm32.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-jemalloc\3.3.3\eff8b86798191192fe2cba2dc2776109f30c239d\lwjgl-jemalloc-3.3.3-natives-linux-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-jemalloc\3.3.3\2906637657a57579847238c9c72d2c4bde7083f8\lwjgl-jemalloc-3.3.3-natives-macos.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-jemalloc\3.3.3\e9412c3ff8cb3a3bad1d3f52909ad74d8a5bdad1\lwjgl-jemalloc-3.3.3-natives-macos-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-jemalloc\3.3.3\426222fc027602a5f21b9c0fe79cde6a4c7a011f\lwjgl-jemalloc-3.3.3-natives-windows.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-jemalloc\3.3.3\f6063b6e0f23be483c5c88d84ce51b39dc69126c\lwjgl-jemalloc-3.3.3-natives-windows-x86.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-openal\3.3.3\daada81ceb5fc0c291fbfdd4433cb8d9423577f2\lwjgl-openal-3.3.3.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-openal\3.3.3\3037360cc4595079bea240af250b6d1a527e0905\lwjgl-openal-3.3.3-natives-linux.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-openal\3.3.3\e1702aa09d20359d6cf5cb2999fa7685a785eca7\lwjgl-openal-3.3.3-natives-linux-arm32.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-openal\3.3.3\ad8f302118a65bb8d615f8a2a680db58fb8f835e\lwjgl-openal-3.3.3-natives-linux-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-openal\3.3.3\8df8338bfa77f2ebabef4e58964bd04d24805cbf\lwjgl-openal-3.3.3-natives-macos.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-openal\3.3.3\c78b078de2fb52f45aa55d04db889a560f3544f\lwjgl-openal-3.3.3-natives-macos-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-openal\3.3.3\cf83862ae95d98496b26915024c7e666d8ab1c8f\lwjgl-openal-3.3.3-natives-windows.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-openal\3.3.3\87b8d5050e3adb46bb58fe1cb2669a4a48fce10d\lwjgl-openal-3.3.3-natives-windows-x86.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-opengl\3.3.3\2f6b0147078396a58979125a4c947664e98293a\lwjgl-opengl-3.3.3.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-opengl\3.3.3\62c70a4b00ca5391882b0f4b787c1588d24f1c86\lwjgl-opengl-3.3.3-natives-linux.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-opengl\3.3.3\dbba17fc5ac0985d14a57c11f9537617d67b9952\lwjgl-opengl-3.3.3-natives-linux-arm32.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-opengl\3.3.3\2096f6b94b2d68745d858fbfe53aacf5f0c8074c\lwjgl-opengl-3.3.3-natives-linux-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-opengl\3.3.3\1bd45997551ae8a28469f3a2b678f4b7289e12c0\lwjgl-opengl-3.3.3-natives-macos.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-opengl\3.3.3\d213ddef27637b1af87961ffa94d6b27036becc8\lwjgl-opengl-3.3.3-natives-macos-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-opengl\3.3.3\e6c1eec8be8a71951b830a4d69efc01c6531900c\lwjgl-opengl-3.3.3-natives-windows.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-opengl\3.3.3\d32d833dcaa2f355a886eaf21f0408b5f03241d\lwjgl-opengl-3.3.3-natives-windows-x86.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-stb\3.3.3\25dd6161988d7e65f71d5065c99902402ee32746\lwjgl-stb-3.3.3.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-stb\3.3.3\fd1271ccd9d85eff2fa31f3fd543e02ccfaf5041\lwjgl-stb-3.3.3-natives-linux.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-stb\3.3.3\1ae28ff044699ff29b0e980ffabd73fba8a664b3\lwjgl-stb-3.3.3-natives-linux-arm32.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-stb\3.3.3\ddc177afc2be1ee8d93684b11363b80589a13fe1\lwjgl-stb-3.3.3-natives-linux-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-stb\3.3.3\472792c98fb2c1557c060cb9da5fca6a9773621f\lwjgl-stb-3.3.3-natives-macos.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-stb\3.3.3\51c6955571fbcdb7bb538c6aa589b953b584c6af\lwjgl-stb-3.3.3-natives-macos-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-stb\3.3.3\1d9facdf6541de114b0f963be33505b7679c78cb\lwjgl-stb-3.3.3-natives-windows.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl-stb\3.3.3\b5c874687b9aac1a936501d4ed2c49567fd1b575\lwjgl-stb-3.3.3-natives-windows-x86.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl\3.3.3\29589b5f87ed335a6c7e7ee6a5775f81f97ecb84\lwjgl-3.3.3.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl\3.3.3\1713758e3660ba66e1e954396fd18126038b33c0\lwjgl-3.3.3-natives-linux.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl\3.3.3\2075c51a80f0ef0f22ba616ba54007ac2b0debd4\lwjgl-3.3.3-natives-linux-arm32.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl\3.3.3\f35d8b6ffe1ac1e3a5eb1d4e33de80f044ad5fd8\lwjgl-3.3.3-natives-linux-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl\3.3.3\33a6efa288390490ce6eb6c3df47ac21ecf648cf\lwjgl-3.3.3-natives-macos.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl\3.3.3\226246e75f6bd8d4e1895bdce8638ef87808d114\lwjgl-3.3.3-natives-macos-arm64.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl\3.3.3\a5ed18a2b82fc91b81f40d717cb1f64c9dcb0540\lwjgl-3.3.3-natives-windows.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.lwjgl\lwjgl\3.3.3\9e670718e050aeaeea0c2d5b907cffb142f2e58f\lwjgl-3.3.3-natives-windows-x86.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\com.badlogicgames.jlayer\jlayer\1.0.1-gdx\7cca83cec5c1b2f011362f4d85aabd71a73b049d\jlayer-1.0.1-gdx.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\org.jcraft\jorbis\0.0.17\8872d22b293e8f5d7d56ff92be966e6dc28ebdc6\jorbis-0.0.17.jar;C:\Users\nexus\.gradle\caches\modules-2\files-2.1\com.badlogicgames.gdx\gdx-jnigen-loader\2.5.2\f35e90affe07c46b4f5e5958a1a4c1820c4890e2\gdx-jnigen-loader-2.5.2.jar
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 12                                        {product} {ergonomic}
+     uint ConcGCThreads                            = 4                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 15                                        {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 4194304                                   {product} {ergonomic}
+    uintx GCDrainStackTargetSize                   = 64                                        {product} {ergonomic}
+   size_t InitialHeapSize                          = 532676608                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MaxHeapSize                              = 8493465600                                {product} {ergonomic}
+   size_t MaxNewSize                               = 5096079360                                {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 4194304                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 7602480                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122027880                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 122027880                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+   size_t SoftMaxHeapSize                          = 8493465600                             {manageable} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Environment Variables:
+PATH=C:\Program Files\Eclipse Adoptium\jdk-21.0.6.7-hotspot\bin;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\dotnet\;C:\Program Files\NVIDIA Corporation\NVIDIA app\NvDLISR;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files\nodejs\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\gs\gs10.06.0\bin;C:\Program Files\Git\cmd;C:\Program Files\Docker\Docker\resources\bin;C:\Users\nexus\AppData\Local\Programs\Python\Python314\Scripts\;C:\Users\nexus\AppData\Local\Programs\Python\Python314\;C:\Users\nexus\.cargo\bin;C:\Program Files\MySQL\MySQL Shell 8.0\bin\;C:\Users\nexus\AppData\Local\Programs\Python\Python37-32\Scripts;C:\Users\nexus\AppData\Local\Programs\Python\Python37-32;C:\Users\nexus\AppData\Local\Microsoft\WindowsApps;C:\Users\nexus\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\nexus\AppData\Roaming\npm;C:\Program Files\nodejs\node_modules\npm\bin;"C:\Program Files\nodejs\node.exe;";C:\Users\nexus\AppData\Local\JetBrains\Toolbox\scripts;C:\Users\nexus\.dotnet\tools;C:\msys64\ucrt64\bin;C:\Users\nexus\AppData\Local\Programs\Microsoft VS Code\bin\copilot-shim;
+USERNAME=nexus
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 186 Stepping 2, GenuineIntel
+TMP=C:\Users\nexus\AppData\Local\Temp
+TEMP=C:\Users\nexus\AppData\Local\Temp
+
+
+
+
+Periodic native trim disabled
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 26100 (10.0.26100.10068)
+OS uptime: 14 days 1:01 hours
+Hyper-V role detected
+
+CPU: total 20 (initial active 20) (10 cores per cpu, 2 threads per core) family 6 model 186 stepping 2 microcode 0x4129, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, sha, fma, vzeroupper, clflush, clflushopt, clwb, hv, serialize, rdtscp, rdpid, fsrm, f16c, cet_ibt, cet_ss
+Processor Information for processor 0
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 1
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 2
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 3
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 4
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 5
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 6
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 7
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 8
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 9
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 10
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 11
+  Max Mhz: 2600, Current Mhz: 1496, Mhz Limit: 2600
+Processor Information for processor 12
+  Max Mhz: 2600, Current Mhz: 1505, Mhz Limit: 2600
+Processor Information for processor 13
+  Max Mhz: 2600, Current Mhz: 1505, Mhz Limit: 2600
+Processor Information for processor 14
+  Max Mhz: 2600, Current Mhz: 1505, Mhz Limit: 2600
+Processor Information for processor 15
+  Max Mhz: 2600, Current Mhz: 1505, Mhz Limit: 2600
+Processor Information for processor 16
+  Max Mhz: 2600, Current Mhz: 1505, Mhz Limit: 2600
+Processor Information for processor 17
+  Max Mhz: 2600, Current Mhz: 1505, Mhz Limit: 2600
+Processor Information for processor 18
+  Max Mhz: 2600, Current Mhz: 1505, Mhz Limit: 2600
+Processor Information for processor 19
+  Max Mhz: 2600, Current Mhz: 1505, Mhz Limit: 2600
+
+Memory: 4k page, system-wide physical 32386M (12992M free)
+TotalPageFile size 36937M (AvailPageFile size 8022M)
+current process WorkingSet (physical memory assigned to process): 333M, peak: 333M
+current process commit charge ("private bytes"): 839M, peak: 841M
+
+vm_info: OpenJDK 64-Bit Server VM (21.0.6+7-LTS) for windows-amd64 JRE (21.0.6+7-LTS), built on 2025-01-21T00:00:00Z by "admin" with MS VC++ 17.7 (VS2022)
+
+END.

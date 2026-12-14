@@ -18,15 +18,11 @@ public class MenuScreen extends ScreenAdapter {
     private static final float VIEW_W = 640f;
     private static final float VIEW_H = 360f;
     private static final float FADE_TIME = 0.6f;
-    private static final float FIRST_ITEM_Y = 190f; // baseline of the first option
     private static final float ITEM_SPACING = 28f;
+    private static final float MENU_CENTER_Y = 150f; // vertical center of the option block (screen center is 180)
 
     private enum Option {
-        SINGLE("Play Single Player Game"),
-        COOP("Play Cooperative Game"),
-        CONTROLS("Controls"),
-        CHEATS("Cheats"),
-        SETTINGS("Settings"),
+        START("Start Game"),
         QUIT("Quit");
 
         final String label;
@@ -34,6 +30,7 @@ public class MenuScreen extends ScreenAdapter {
     }
 
     private static final Option[] OPTIONS = Option.values();
+    private static final float FIRST_ITEM_Y = MENU_CENTER_Y + (OPTIONS.length - 1) * ITEM_SPACING / 2f;
 
     private static final Color SELECTED = new Color(1f, 0.82f, 0.35f, 1f);
     private static final Color NORMAL = new Color(0.75f, 0.75f, 0.78f, 1f);
@@ -111,12 +108,8 @@ public class MenuScreen extends ScreenAdapter {
 
     private boolean activate(Option option) {
         switch (option) {
-            case SINGLE -> {
-                game.setScreen(new ClassSelectScreen(game, 1));
-                return true;
-            }
-            case COOP -> {
-                game.setScreen(new ClassSelectScreen(game, 2));
+            case START -> {
+                game.setScreen(new ClassSelectScreen(game));
                 return true;
             }
             case QUIT -> {
@@ -124,7 +117,7 @@ public class MenuScreen extends ScreenAdapter {
                 return true;
             }
             default -> {
-                return false; // not built yet, stay on the menu
+                return false;
             }
         }
     }

@@ -3,13 +3,11 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -20,7 +18,7 @@ public class ClassSelectScreen extends ScreenAdapter {
     private static final float VIEW_H = 360f;
     private static final float CARD_W = 110f;
     private static final float CARD_H = 160f;
-    private static final float CARD_Y = 90f;      // bottom of the cards
+    private static final float CARD_Y = 90f;
     private static final float CARD_GAP = 30f;
     private static final int SPRITE_W = 32;
     private static final int SPRITE_H = 48;
@@ -32,9 +30,6 @@ public class ClassSelectScreen extends ScreenAdapter {
     private static final Color NORMAL = new Color(0.75f, 0.75f, 0.78f, 1f);
 
     private final Main game;
-    private final int players;
-    private final HeroClass[] picks;
-    private int pickIndex;   // which player is choosing
     private int selected;
 
     private final FitViewport viewport = new FitViewport(VIEW_W, VIEW_H);
@@ -46,10 +41,8 @@ public class ClassSelectScreen extends ScreenAdapter {
     private final TextureRegion[] heroFrames = new TextureRegion[CLASSES.length];
     private final Vector2 mouse = new Vector2();
 
-    public ClassSelectScreen(Main game, int players) {
+    public ClassSelectScreen(Main game) {
         this.game = game;
-        this.players = players;
-        this.picks = new HeroClass[players];
 
         font = new BitmapFont(Gdx.files.internal("ui/Press_Start_2P.fnt"));
         font.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
@@ -103,10 +96,6 @@ public class ClassSelectScreen extends ScreenAdapter {
     /** Returns true if this screen was left. */
     private boolean handleInput() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            if (pickIndex > 0) {
-                pickIndex--; // go back to the previous player's pick
-                return false;
-            }
             game.setScreen(new MenuScreen(game));
             return true;
         }
@@ -130,12 +119,7 @@ public class ClassSelectScreen extends ScreenAdapter {
     }
 
     private boolean confirm() {
-        picks[pickIndex] = CLASSES[selected];
-        pickIndex++;
-        if (pickIndex < players) return false; // the next player picks
-
-        // TODO co-op: pass picks[1] to a second Hero once GameScreen supports two players.
-        game.setScreen(new GameScreen(game, picks[0]));
+        game.setScreen(new GameScreen(game, CLASSES[selected]));
         return true;
     }
 
@@ -152,7 +136,7 @@ public class ClassSelectScreen extends ScreenAdapter {
     }
 
     private void drawHeader() {
-        String title = players > 1 ? "PLAYER " + (pickIndex + 1) + " - CHOOSE YOUR HERO" : "CHOOSE YOUR HERO";
+        String title = "CHOOSE YOUR HERO";
         font.setColor(0f, 0f, 0f, 0.8f);
         font.draw(batch, title, 1f, VIEW_H - 40f - 1f, VIEW_W, Align.center, false);
         font.setColor(0.45f, 0.9f, 1f, 1f);

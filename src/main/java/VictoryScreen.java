@@ -29,6 +29,7 @@ public class VictoryScreen extends ScreenAdapter {
         this.game = game;
         int seconds = Math.round(runSeconds);
         time = String.format("TIME  %d:%02d", seconds / 60, seconds % 60);
+        SoundCue.DUNGEON_CLEAR.play();
     }
 
     @Override
@@ -40,6 +41,8 @@ public class VictoryScreen extends ScreenAdapter {
     public void render(float delta) {
         shown += delta;
         if (shown > DARKEN_TIME && Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+            SoundCue.DUNGEON_CLEAR.stop();
+            SoundCue.MENU_SELECT.play();
             game.setScreen(new MenuScreen(game));
             return;
         }

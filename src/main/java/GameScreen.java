@@ -49,6 +49,11 @@ public class GameScreen extends ScreenAdapter {
     }
 
     @Override
+    public void show() {
+        SoundCue.RESPAWN.play();
+    }
+
+    @Override
     public void resize(int width, int height) {
         if (width == 0 || height == 0) return; // minimized
         // Clear the menu's letterboxing when the game windows are tiled side by side.
@@ -71,6 +76,7 @@ public class GameScreen extends ScreenAdapter {
         boolean keysFree = !hud.blocksKeys();
         if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.setScreen(new MenuScreen(game));
+            SoundCue.MENU_SELECT.play();
             return;
         }
         if (keysFree && Gdx.input.isKeyJustPressed(Input.Keys.C)) controlsPanel.toggle();
@@ -96,6 +102,8 @@ public class GameScreen extends ScreenAdapter {
             player.setSpawn(tileMap.getPlayerSpawns().get(playerId - 1));
         }
         previousPlayerId = playerId;
+        SoundCue.setListener(player.getX(), player.getY());
+        if (networking.pollSpawn()) SoundCue.RESPAWN.play();
         world.setEnemyReplica(client);
         if (client) {
             EnemyWorldState enemies = networking.pollEnemyState();
@@ -207,6 +215,7 @@ public class GameScreen extends ScreenAdapter {
 
     @Override
     public void dispose() {
+        SoundCue.stopAll();
         networking.dispose();
         hud.dispose();
         statusPanels.dispose();

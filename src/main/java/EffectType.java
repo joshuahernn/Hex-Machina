@@ -110,6 +110,13 @@ public enum EffectType {
         return this != PUNCH_HEAVY;
     }
 
+    public boolean isArrow() {
+        return switch (this) {
+            case ARROW, ARROW_HEX, ARROW_MACHINA, ARROW_CHARGED, ARROW_HEX_CHARGED, ARROW_MACHINA_CHARGED -> true;
+            default -> false;
+        };
+    }
+
     /** Seconds a one-shot effect lasts. */
     public float duration() {
         return frames / fps;

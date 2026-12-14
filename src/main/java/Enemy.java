@@ -77,9 +77,6 @@ public class Enemy {
     private static final float HITBOX_WIDTH = 12f;
     private static final float HITBOX_HEIGHT = 8f;
     private static final float ARRIVED_DISTANCE = 1.5f; // Closer to a spot than this counts as being on it.
-    // The walk cycle is drawn for this speed and frame rate; a robot going faster steps faster.
-    private static final float WALK_SPEED = 95f;
-    private static final float WALK_FPS = 14f;
     private static final float SHIELD_REFILL_DELAY = 4f; // Seconds without being hit before the shield starts to refill.
     private static final float SHIELD_REFILL_RATE = 12f; // Shield points per second once it does.
     // Knockback: a hit shoves the robot away from where it came from, quickly at first and easing to a stop.
@@ -106,25 +103,43 @@ public class Enemy {
     private float lookAngle = -90f; // Degrees the robot looks toward: 0 = east, counterclockwise.
     private float health;
     private float shield;
+    private float maxHealth;
+    private float maxShield;
     private float sinceHit;
     private float hurtTimer;
     private boolean moving;
     private float walkTime;
+    private final WalkCycle walk = new WalkCycle();
+    private float displayX, displayY, displayWalkTime;
+    private float blendTime;
+    private boolean receivedSnapshot;
     private int attackFrame = NOT_ATTACKING;
     private float awareness; // 0 to 1, shown as a third bar while the robot is noticing someone
     private float knockbackX; // the speed it is still being shoved at, in map pixels per second
     private float knockbackY;
 
-    public Enemy(EnemyType type, Art art, TileMap tileMap, GridPoint2 spawnTile) {
+    public Enemy(EnemyType type, Art art, TileMap tileMap, GridPoint2 spawnTile, PartyDifficulty difficulty) {
         this.type = type;
         spawnId = spawnTile.y * tileMap.getCols() + spawnTile.x;
         this.art = art;
         this.tileMap = tileMap;
         x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
         y = tileMap.standingY(spawnTile.x, spawnTile.y, HITBOX_HEIGHT);
-        health = type.maxHealth;
-        shield = type.maxShield;
+        displayX = x;
+        displayY = y;
+        health = maxHealth = type.maxHealth * difficulty.robotHealth;
+        shield = maxShield = type.maxShield * difficulty.robotHealth;
         sinceHit = SHIELD_REFILL_DELAY;
+    }
+
+    /** Keep the percentage left in each bar, including an empty shield. */
+    void scaleTo(PartyDifficulty difficulty) {
+        float healthLeft = health / maxHealth;
+        float shieldLeft = maxShield > 0f ? shield / maxShield : 0f;
+        maxHealth = type.maxHealth * difficulty.robotHealth;
+        maxShield = type.maxShield * difficulty.robotHealth;
+        health = healthLeft * maxHealth;
+        shield = shieldLeft * maxShield;
     }
 
     public EnemyWorldState.Robot snapshot(boolean zoneShown, boolean noticing) {
@@ -147,6 +162,11 @@ public class Enemy {
     }
 
     public void applySnapshot(EnemyWorldState.Robot state) {
+        // Only smooth ordinary steps. Show spawns and attacks at their exact position immediately.
+        boolean step = receivedSnapshot && state.attackFrame == NOT_ATTACKING
+                && Math.hypot(state.x - x, state.y - y) < TileMap.TILE_SIZE;
+        blendTime = step ? 1f / Networking.UPDATES_PER_SECOND : 0f;
+        receivedSnapshot = true;
         x = state.x;
         y = state.y;
         lookAngle = state.lookAngle;
@@ -156,7 +176,24 @@ public class Enemy {
         awareness = state.awareness;
         moving = state.moving;
         walkTime = state.walkTime;
-        attackFrame = state.attackFrame;
+        setAttackFrame(state.attackFrame);
+    }
+
+    /** Render between host updates without moving the actual hitbox. */
+    void animate(float delta) {
+        if (blendTime > delta) {
+            float progress = delta / blendTime;
+            displayX = MathUtils.lerp(displayX, x, progress);
+            displayY = MathUtils.lerp(displayY, y, progress);
+            displayWalkTime = MathUtils.lerp(displayWalkTime, walkTime, progress);
+            blendTime -= delta;
+        } else {
+            displayX = x;
+            displayY = y;
+            displayWalkTime = walkTime;
+            blendTime = 0f;
+        }
+        walk.blend(moving, delta);
     }
 
     /** Call once a frame, before the robot's AI: runs its timers and refills its shield. */
@@ -164,7 +201,7 @@ public class Enemy {
         moving = false;
         hurtTimer = Math.max(0f, hurtTimer - deltaSeconds);
         sinceHit += deltaSeconds;
-        if (sinceHit >= SHIELD_REFILL_DELAY) shield = Math.min(type.maxShield, shield + SHIELD_REFILL_RATE * deltaSeconds);
+        if (sinceHit >= SHIELD_REFILL_DELAY) shield = Math.min(maxShield, shield + SHIELD_REFILL_RATE * deltaSeconds);
         if (knockbackX != 0f || knockbackY != 0f) {
             nudge(knockbackX * deltaSeconds, knockbackY * deltaSeconds);
             float kept = (float) Math.exp(-deltaSeconds / KNOCKBACK_EASE);
@@ -194,7 +231,7 @@ public class Enemy {
         lookAngle = MathUtils.atan2(toY, toX) * MathUtils.radiansToDegrees;
         if (x != startX || y != startY) {
             moving = true;
-            walkTime += deltaSeconds * speed / WALK_SPEED;
+            walkTime += WalkCycle.travel(x - startX, y - startY);
         }
         return false;
     }
@@ -246,7 +283,16 @@ public class Enemy {
 
     /** One of WINDUP_START, WINDUP_HELD, STRIKE, RECOVER, or NOT_ATTACKING. */
     public void setAttackFrame(int frame) {
+        // Both AI updates and host snapshots can hold the same frame for several ticks.
+        if (frame == attackFrame) return;
+        if (type == EnemyType.CASTER && attackFrame == NOT_ATTACKING && (frame == WINDUP_START || frame == WINDUP_HELD)) {
+            SoundCue.CASTER.playAt(x, y);
+        }
         attackFrame = frame;
+        if (frame == STRIKE) {
+            if (type == EnemyType.LANCER) SoundCue.LANCER.playAt(x, y);
+            if (type == EnemyType.GUNNER) SoundCue.GUNNER.playAt(x, y);
+        }
     }
 
     public void setAwareness(float awareness) {
@@ -285,7 +331,7 @@ public class Enemy {
 
     /** The map row the robot's feet are in, used to draw it in front of or behind walls. */
     public int getRow() {
-        return TileMap.rowAt(y);
+        return TileMap.rowAt(displayY);
     }
 
     private int column() {
@@ -295,18 +341,18 @@ public class Enemy {
 
     public void draw(SpriteBatch batch) {
         int column = column();
-        float drawX = Math.round(x - FRAME_WIDTH / 2f);
-        float drawY = Math.round(y - FEET_OFFSET);
+        float drawX = displayX - FRAME_WIDTH / 2f;
+        float drawY = displayY - FEET_OFFSET;
         TextureRegion frame;
         if (attackFrame != NOT_ATTACKING) {
             frame = art.attackFrames[column][attackFrame];
             drawX -= ATTACK_INSET_X;
             drawY -= ATTACK_INSET_Y;
-        } else if (moving) {
-            TextureRegion[] cycle = art.walkFrames[column];
-            frame = cycle[(int) (walkTime * WALK_FPS) % cycle.length];
         } else {
-            frame = art.standingFrames[column];
+            walk.sample(displayWalkTime, moving, column == 2 || column == 6);
+            frame = moving ? art.walkFrames[column][walk.frame] : art.standingFrames[column];
+            drawX += walk.offsetX;
+            drawY += walk.offsetY;
         }
         batch.draw(frame, drawX, drawY);
         if (hurtTimer > 0f) {
@@ -324,15 +370,15 @@ public class Enemy {
      * and a thin third one that fills while the robot is noticing someone.
      */
     public void drawBars(SpriteBatch batch, Texture pixel) {
-        float bottom = Math.round(y - FEET_OFFSET) + FRAME_HEIGHT + BAR_GAP;
-        StatusBar.draw(batch, pixel, x, bottom, BAR_WIDTH, health / type.maxHealth, HEALTH_COLOR);
+        float bottom = displayY - FEET_OFFSET + FRAME_HEIGHT + BAR_GAP;
+        StatusBar.draw(batch, pixel, displayX, bottom, BAR_WIDTH, health / maxHealth, HEALTH_COLOR);
         bottom += StatusBar.HEIGHT + BAR_GAP;
-        if (type.maxShield > 0f) {
-            StatusBar.draw(batch, pixel, x, bottom, BAR_WIDTH, shield / type.maxShield, SHIELD_COLOR);
+        if (maxShield > 0f) {
+            StatusBar.draw(batch, pixel, displayX, bottom, BAR_WIDTH, shield / maxShield, SHIELD_COLOR);
             bottom += StatusBar.HEIGHT + BAR_GAP;
         }
         if (awareness > 0f && awareness < 1f) {
-            StatusBar.draw(batch, pixel, x, bottom, BAR_WIDTH, awareness, AWARENESS_COLOR);
+            StatusBar.draw(batch, pixel, displayX, bottom, BAR_WIDTH, awareness, AWARENESS_COLOR);
         }
     }
 }

@@ -32,6 +32,7 @@ public class Networking {
     private static final String WEAPON_MESSAGE = "weapon "; // picking up and dropping floor weapons: see WeaponMessage
 
     private static final String WELCOME = "welcome ";
+    private static final String SPAWN = "spawn";
     private static final String LEFT = "left ";
     private static final String FULL = "full";
 
@@ -41,6 +42,7 @@ public class Networking {
     private final Json hostWriter = new Json(JsonWriter.OutputType.json);
     private final ArrayDeque<HeroHit> heroHits = new ArrayDeque<>();
     private EnemyWorldState receivedEnemyState;
+    private int pendingSpawns;
     private ServerSocket server;
     private int localPlayerId;
     private boolean started;
@@ -144,6 +146,7 @@ public class Networking {
     private final class Peer {
         final int id;
         final Socket socket;
+        boolean spawned;
         final ArrayDeque<String> cheats = new ArrayDeque<>();
         final ArrayDeque<WeaponMessage> weapons = new ArrayDeque<>();
         final ArrayBlockingQueue<String> outgoing = new ArrayBlockingQueue<>(MAX_PENDING_MESSAGES);
@@ -249,6 +252,10 @@ public class Networking {
             synchronized (this) {
                 if (peers[sender.id] == sender) enqueue(sender, sender.cheats, cheat);
             }
+        } else if (SPAWN.equals(line)) {
+            synchronized (this) {
+                if (fromHost && peers[sender.id] == sender) pendingSpawns++;
+            }
         } else if (line.startsWith(LEFT)) {
             if (!fromHost) return;
             int id = Integer.parseInt(line.substring(LEFT.length()));
@@ -276,6 +283,15 @@ public class Networking {
         history[state.id].add(state, System.nanoTime());
         // The host forwards each guest's update to the other guest without echoing it back.
         if (localPlayerId == HOST_PLAYER_ID) {
+            // Only a new connection's first valid position is an arrival. A joining guest
+            // should not hear a separate chime for every hero already in the room.
+            if (!sender.spawned) {
+                sender.spawned = true;
+                pendingSpawns++;
+                for (Peer guest : peers) {
+                    if (guest != null) guest.send(SPAWN);
+                }
+            }
             sendToOthers(state.id, line, state.attack != null);
         }
     }
@@ -284,6 +300,7 @@ public class Networking {
         if (state == null || state.id < 1 || state.id > MAX_PLAYERS || state.heroClass == null) return false;
         if (!Float.isFinite(state.x) || !Float.isFinite(state.y)) return false;
         if (!Float.isFinite(state.health) || state.health < 0f || state.health > Hero.MAX_HEALTH) return false;
+        if (state.checkpoint < 0 || state.respawns < 0) return false;
         if (!Float.isFinite(state.walkTime) || state.walkTime < 0f) return false;
         if (!Float.isFinite(state.chargeTime) || state.chargeTime < 0f) return false;
         if (state.aimAngle != null && !Float.isFinite(state.aimAngle)) return false;
@@ -292,7 +309,7 @@ public class Networking {
 
     private boolean validAttack(PlayerState state) {
         AttackEvent event = state.attack;
-        if (event.kind == null || !Float.isFinite(event.targetX) || !Float.isFinite(event.targetY)) {
+        if (event.kind == null || event.swing == null || !Float.isFinite(event.targetX) || !Float.isFinite(event.targetY)) {
             return false;
         }
         if (event.kind == AttackEvent.Kind.BOW_SHOT) {
@@ -347,6 +364,12 @@ public class Networking {
 
     public synchronized HeroHit pollHeroHit() {
         return heroHits.poll();
+    }
+
+    public synchronized boolean pollSpawn() {
+        if (pendingSpawns == 0) return false;
+        pendingSpawns--;
+        return true;
     }
 
     public synchronized void sendCheat(String line) {
@@ -444,6 +467,7 @@ public class Networking {
         }
         receivedEnemyState = null;
         heroHits.clear();
+        pendingSpawns = 0;
         localPlayerId = 0;
         started = false;
     }

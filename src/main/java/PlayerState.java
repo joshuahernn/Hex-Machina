@@ -13,6 +13,8 @@ public class PlayerState {
     public float chargeTime;
     public boolean blocking;
     public float health = Hero.MAX_HEALTH;
+    public int checkpoint;
+    public int respawns;
     public AttackEvent attack;
     // cheats the host's robots have to know about (see Cheats)
     public boolean hidden;

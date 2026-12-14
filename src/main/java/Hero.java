@@ -33,7 +33,6 @@ import java.util.function.Consumer;
  */
 public class Hero {
     private static final float SPEED = 95f; // Distance the hero moves in map pixels per second.
-    private static final float WALK_FPS = 14f; // Number of walk animation frames shown per second.
     private static final int FRAME_WIDTH = 32;
     private static final int FRAME_HEIGHT = 48;
     private static final float FEET_OFFSET = 4f; // Empty rows under the feet in the sprite (the shadow).
@@ -219,12 +218,6 @@ public class Hero {
     private static final float DROP_DISTANCE = 14f; // A dropped weapon lands this far in front of the hero.
     private static final float DROP_CLEARANCE = 8f; // Free floor a dropped weapon needs around its middle.
 
-    // How the walk moves what the hero holds, one entry per step of the 8-step cycle.
-    // These match the walk sheets: the body is lowest (1) as a foot lands and highest (-1) as the legs pass,
-    // and seen from the front or back it shifts over the planted foot.
-    private static final int[] WALK_BOB = {1, 0, -1, 0, 1, 0, -1, 0};
-    private static final int[] WALK_SWAY = {0, 1, 1, 0, 0, -1, -1, 0};
-
     // Order of the frames in the sprite strip, left to right.
     private static final String[] STRIP_ORDER = {"s", "sw", "w", "nw", "n", "ne", "e", "se"};
     // The same facings going round counterclockwise from east, 45 degrees apart.
@@ -266,14 +259,17 @@ public class Hero {
     // (x, y) is the middle of the hero's feet, in map pixels.
     private float x;
     private float y;
-    private float spawnX;
-    private float spawnY;
+    private GridPoint2 spawnTile;
+    private int spawnIndex;
+    private int checkpoint;
+    private int respawns;
     private float health = MAX_HEALTH;
     private float knockbackX; // the speed the hero is still being shoved at, in map pixels per second
     private float knockbackY;
     private String facing = "s";
     private float aimAngle = -90f; // Degrees toward the mouse: 0 = east, counterclockwise.
     private boolean moving;
+    private final WalkCycle walk = new WalkCycle();
     private float animationTime;
     private boolean charging;
     private float chargeTime;
@@ -289,7 +285,9 @@ public class Hero {
     private float swingArc;
     private boolean swingLanded;
     private boolean swingHeavy;
-    private float swingSide = 1f; // 1 or -1: which way round the blade goes so that it comes down from the top.
+    private float swingSide = 1f;
+    private AttackEvent.Swing swing = AttackEvent.Swing.DOWN;
+    private AttackEvent.Swing nextLightSwing = AttackEvent.Swing.DOWN;
     private float swingStartRotation; // How far the blade was already turned when the swing began.
     private float swingStartX; // And how far the hand had been raised, from where it carries the sword.
     private float swingStartY;
@@ -357,10 +355,26 @@ public class Hero {
     }
 
     public void setSpawn(GridPoint2 spawnTile) {
+        this.spawnTile = spawnTile;
+        spawnIndex = Math.max(0, tileMap.getPlayerSpawns().indexOf(spawnTile));
+        checkpoint = 0;
+        respawns = 0;
+        moveToSpawn();
+    }
+
+    private void moveToSpawn() {
         x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
         y = tileMap.standingY(spawnTile.x, spawnTile.y, HITBOX_HEIGHT);
-        spawnX = x;
-        spawnY = y;
+        knockbackX = knockbackY = 0f;
+    }
+
+    // Entering a later arena changes only where the next respawn will happen.
+    private void saveCheckpoint(int reached) {
+        if (reached <= checkpoint) return;
+        GridPoint2 tile = tileMap.checkpointSpawn(reached, spawnIndex);
+        if (tile == null) return;
+        checkpoint = reached;
+        spawnTile = tile;
     }
 
     private int held(int key) {
@@ -542,6 +556,7 @@ public class Hero {
             dropY = feetY;
         }
         world.dropWeapon(weapon, dropX, dropY, aimAngle);
+        if (weapon.type == WeaponType.MELEE) SoundCue.DROP_A_BLADE.playAt(dropX, dropY);
         equip(null);
     }
 
@@ -555,11 +570,32 @@ public class Hero {
     public void swapWeapon(Weapon newWeapon) {
         dropWeapon();
         equip(newWeapon);
+        if (newWeapon == null) return;
+        if (newWeapon.type == WeaponType.MELEE) SoundCue.BLADE_EQUIP.play();
+        else SoundCue.PICK_UP_GEAR.play();
     }
 
     /** Seconds the current swing lasts, wind-up to recovery. */
     private float swingLength() {
         return swingWindup + SWING_TIME * swingCount + swingHold + swingRecover;
+    }
+
+    /** Only change the blade and trail. All three light swings hit the same area at the same time. */
+    private void chooseSwing(boolean heavy) {
+        swing = heavy ? AttackEvent.Swing.DOWN : nextLightSwing;
+        if (!heavy) {
+            nextLightSwing = switch (swing) {
+                case DOWN -> AttackEvent.Swing.RISING;
+                case RISING -> AttackEvent.Swing.WIDE;
+                case WIDE -> AttackEvent.Swing.DOWN;
+            };
+        }
+        swingSide = MathUtils.cosDeg(aimAngle) >= 0f ? 1f : -1f;
+        if (swing == AttackEvent.Swing.RISING) swingSide = -swingSide;
+    }
+
+    private float swingAngle() {
+        return swing == AttackEvent.Swing.WIDE ? aimAngle + 14f * swingSide : aimAngle;
     }
 
     /** The moment a swing's wind-up ends and the blade comes across, the blow lands and the slash shows. */
@@ -574,10 +610,9 @@ public class Hero {
         EffectType slash = heavy ? weapon.heavyEffect : weapon.lightEffect;
         // A blade in the far hand, or swung at something up the screen, cuts on the far side of the hero.
         boolean farSide = weaponSprite.isBehindBody(column) || MathUtils.sinDeg(aimAngle) > AIMING_AWAY;
-        // The slash is drawn cutting downward when it points right; aiming left it is mirrored to match the blade.
-        world.playEffect(slash, handX, handY, slash.turnsWithAim() ? aimAngle : 0f, farSide, mirrored);
+        world.playEffect(slash, handX, handY, swingAngle(), farSide, mirrored);
         world.addMeleeHit(x + MathUtils.cosDeg(aimAngle) * MELEE_REACH, y + MathUtils.sinDeg(aimAngle) * MELEE_REACH,
-                heavy ? HEAVY_MELEE_RADIUS : MELEE_RADIUS, damage);
+                heavy ? HEAVY_MELEE_RADIUS : MELEE_RADIUS, damage, SoundCue.HIT_ON_METAL);
     }
 
     /** Attacks toward the mouse: a punch, a swing, an arrow, or a bolt, depending on what is in hand. */
@@ -594,7 +629,7 @@ public class Hero {
             // The burst goes where the fist ends up, just beyond it.
             fistAt((heavy ? HEAVY_FIST_REACH : LIGHT_FIST_REACH) + PUNCH_EFFECT_AHEAD, FIST_EXTEND_RAISE);
             world.playEffect(punch, rightHand.x, rightHand.y, punch.turnsWithAim() ? aimAngle : 0f);
-            world.addMeleeHit(hitX, hitY - AIM_HEIGHT, PUNCH_RADIUS, damage);
+            world.addMeleeHit(hitX, hitY - AIM_HEIGHT, PUNCH_RADIUS, damage, SoundCue.UNARMED_HIT);
             punchTimer = PUNCH_TIME;
             punchHeavy = heavy;
             float back = fistDrawnBack();
@@ -605,12 +640,12 @@ public class Hero {
             swingHeavy = heavy;
             swingCount = heavy ? weapon.heavySwings : 1;
             swingArc = heavy ? HEAVY_SWING_ARC : LIGHT_SWING_ARC;
+            if (swing == AttackEvent.Swing.RISING) swingArc = 53f;
+            if (swing == AttackEvent.Swing.WIDE) swingArc = 72f;
             swingWindup = heavy ? HEAVY_WINDUP_TIME : LIGHT_WINDUP_TIME;
             swingHold = heavy ? HEAVY_HOLD_TIME : LIGHT_HOLD_TIME;
             swingRecover = heavy ? HEAVY_RECOVER_TIME : LIGHT_RECOVER_TIME;
             swingTime = 0f;
-            // Aiming left, "above the aim" is the other way round from aiming right.
-            swingSide = directionX >= 0f ? 1f : -1f;
             // A charged swing starts from where the charge left the blade: drawn back.
             windUp();
             swingStartRotation = swordTilt(facingIndex.get(facing), bladeBack);
@@ -644,8 +679,27 @@ public class Hero {
         return MathUtils.lerp(light, 1f, easeInOut(heavy));
     }
 
+    private void playWeaponSound(boolean heavy) {
+        SoundCue cue = switch (weapon) {
+            case IRON_SWORD -> SoundCue.IRON_SWORD;
+            case HEX_BLADE -> SoundCue.HEX_BLADE;
+            case MACHINA_BLADE -> SoundCue.MACHINA_BLADE;
+            case SHORT_BOW -> SoundCue.SHORT_BOW;
+            case HEX_BOW -> SoundCue.HEX_BOW;
+            case MACHINA_BOW -> SoundCue.MACHINA_BOW;
+            case OAK_STAFF -> heavy ? SoundCue.OAK_STAFF_HEAVY : SoundCue.OAK_STAFF;
+            case HEX_STAFF -> SoundCue.HEX_STAFF;
+            case MACHINA_STAFF -> SoundCue.MACHINA_STAFF;
+        };
+        if (weapon.type == WeaponType.RANGED && weapon != Weapon.SHORT_BOW) {
+            SoundCue.SHORT_BOW.playAt(x, y, 0.7f);
+        }
+        cue.playAt(x, y);
+    }
+
     /** Sends an arrow or a bolt off toward the mouse. */
     private void shoot(boolean heavy) {
+        playWeaponSound(heavy);
         if (weapon.type == WeaponType.MAGIC) castTilt = heavy ? 1f : staffCharged();
         float damage = getAttackDamage() * (heavy ? HEAVY_DAMAGE_FACTOR : 1f);
         float speed = (weapon.type == WeaponType.RANGED ? ARROW_SPEED : BOLT_SPEED) * (heavy ? HEAVY_SPEED_FACTOR : 1f);
@@ -675,6 +729,30 @@ public class Hero {
                 (float) Math.hypot(mouse.x - startX, mouse.y - GameWorld.FLIGHT_HEIGHT - startY));
     }
 
+    private void updateStance(String direction, boolean raised) {
+        if (heroClass == HeroClass.KNIGHT && raised && !blocking) {
+            SoundCue.ARMOR_MOVEMENT.playAt(x, y);
+        }
+        facing = direction;
+        blocking = raised;
+    }
+
+    private void updateWalk(boolean walking, float walkTime) {
+        // The feet land twice per walk cycle, even when charging slows the animation down.
+        int previousStep = WalkCycle.footfall(animationTime);
+        int nextStep = WalkCycle.footfall(walkTime);
+        if (walking && (!moving || nextStep > previousStep)) {
+            SoundCue.STONE_FOOTSTEPS.playAt(x, y, isLocalPlayer() ? 1f : 0.5f);
+        }
+        moving = walking;
+        animationTime = walkTime;
+    }
+
+    private void stopChargeSounds() {
+        SoundCue.CHARGE_BUILDING.stop();
+        SoundCue.BOW_DRAW.stop();
+    }
+
     public void update(float deltaSeconds, OrthographicCamera camera) {
         // Being shoved by a hit: on top of the hero's own movement, and stopped by walls.
         if (knockbackX != 0f || knockbackY != 0f) {
@@ -692,28 +770,41 @@ public class Hero {
         camera.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY(), 0));
         float aimX = mouse.x - x;
         float aimY = mouse.y - (y + AIM_HEIGHT);
+        String direction = facing;
         if (aimX != 0 || aimY != 0) {
             aimAngle = MathUtils.atan2(aimY, aimX) * MathUtils.radiansToDegrees;
             // 360 / 8 = 45 degrees per facing, each reaching 22.5 degrees either side of its center.
-            facing = FACING_BY_ANGLE[Math.floorMod(Math.round(aimAngle / 45f), 8)];
+            direction = FACING_BY_ANGLE[Math.floorMod(Math.round(aimAngle / 45f), 8)];
         }
 
         // right click: raise the shield
-        blocking = offHandShown() && !controlsLocked && Gdx.input.isButtonPressed(Input.Buttons.RIGHT);
+        updateStance(direction, offHandShown() && !controlsLocked && Gdx.input.isButtonPressed(Input.Buttons.RIGHT));
 
         // left click: tap for a light attack, hold and release for a heavy one
         advanceAttacks(deltaSeconds, true);
         boolean attackHeld = !controlsLocked && Gdx.input.isButtonPressed(Input.Buttons.LEFT);
+        if (charging && (blocking || !attackHeld) && chargeTime >= CHARGE_SHOWN_AFTER && chargeTime < HEAVY_CHARGE_TIME) {
+            stopChargeSounds();
+        }
         if (blocking) {
             charging = false;
         } else if (!charging && attackHeld && cooldown == 0f) {
             charging = true;
             chargeTime = 0f;
         } else if (charging && attackHeld) {
+            float previousTime = chargeTime;
             chargeTime += deltaSeconds;
+            if (previousTime < HEAVY_CHARGE_TIME && chargeTime >= HEAVY_CHARGE_TIME) {
+                stopChargeSounds();
+                SoundCue.FULLY_CHARGED.play();
+            } else if (previousTime < CHARGE_SHOWN_AFTER && chargeTime >= CHARGE_SHOWN_AFTER) {
+                SoundCue.CHARGE_BUILDING.play();
+                if (weapon != null && weapon.type == WeaponType.RANGED) SoundCue.BOW_DRAW.play();
+            }
         } else if (charging) {
             charging = false;
             boolean heavy = chargeTime >= HEAVY_CHARGE_TIME;
+            if (weapon != null && weapon.type == WeaponType.MELEE) chooseSwing(heavy);
             reportAttack(AttackEvent.Kind.RELEASE, heavy);
             attack(heavy);
         }
@@ -732,11 +823,12 @@ public class Hero {
         if (!blockedAt(nextX, y)) x = nextX;
         float nextY = y + movement.y * distance;
         if (!blockedAt(x, nextY)) y = nextY;
+        saveCheckpoint(tileMap.checkpointAt(x, y));
 
-        // The walk cycle plays while the hero is actually getting somewhere, and restarts when they stop.
-        moving = x != startX || y != startY;
-        // The legs keep pace with the ground covered: a slowed hero takes slower steps.
-        animationTime = moving ? animationTime + deltaSeconds * getSpeed() / SPEED : 0f;
+        // Keep the stride across quick turns. Sliding along a wall only counts the distance traveled.
+        boolean walking = x != startX || y != startY;
+        updateWalk(walking, animationTime + WalkCycle.travel(x - startX, y - startY));
+        walk.blend(walking, deltaSeconds);
     }
 
     public HeroClass getHeroClass() {
@@ -763,12 +855,13 @@ public class Hero {
     /**
      * Takes the amount of damage from an attack that came from (fromX, fromY).
      * A raised shield stops it if it comes from in front.
-     * For now, at no health the hero is put back at their spawn with full health.
+     * At zero health the hero returns to their latest checkpoint with full health.
      * Returns true if the hero was hurt, false if the shield stopped it.
      */
     public boolean takeDamage(float amount, float fromX, float fromY) {
         HeroHit hit = new HeroHit();
-        hit.damage = amount;
+        // The host resolves enemy damage once. Guests receive this value in applyHit.
+        hit.damage = amount * world.getDifficulty().damage;
         hit.direction = MathUtils.atan2(fromY - y, fromX - x) * MathUtils.radiansToDegrees;
         hit.blocked = blocking && Math.abs(((hit.direction - aimAngle) % 360f + 540f) % 360f - 180f) <= BLOCK_ARC / 2f;
         applyHit(hit);
@@ -780,12 +873,18 @@ public class Hero {
         hitListener = listener;
     }
 
+    private boolean isLocalPlayer() {
+        // Only remote heroes forward their hits to another computer.
+        return hitListener == null;
+    }
+
     public void applyHit(HeroHit hit) {
         // A shove that eases off like this covers its starting speed times KNOCKBACK_EASE in all.
         float shove = MathUtils.clamp(hit.damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MIN, KNOCKBACK_MAX) * (hit.blocked ? BLOCKED_KNOCKBACK : 1f);
         knockbackX = -MathUtils.cosDeg(hit.direction) * shove / KNOCKBACK_EASE;
         knockbackY = -MathUtils.sinDeg(hit.direction) * shove / KNOCKBACK_EASE;
         if (hit.blocked) {
+            SoundCue.KITE_SHIELD_BLOCK.playAt(x, y);
             world.playEffect(EffectType.SPARK_STEEL, x, y + AIM_HEIGHT, hit.direction + 180f);
             return;
         }
@@ -793,9 +892,11 @@ public class Hero {
         world.playEffect(EffectType.PUNCH_LIGHT, x, y + AIM_HEIGHT, 0f);
         if (health <= 0f) {
             health = MAX_HEALTH;
-            x = spawnX;
-            y = spawnY;
-            knockbackX = knockbackY = 0f;
+            respawns++;
+            moveToSpawn();
+            if (isLocalPlayer()) SoundCue.RESPAWN.play();
+        } else if (isLocalPlayer() && !invulnerable && hit.damage > 0f) {
+            SoundCue.TAKING_DAMAGE.play();
         }
     }
 
@@ -849,6 +950,7 @@ public class Hero {
         x = newX;
         y = newY;
         knockbackX = knockbackY = 0f;
+        saveCheckpoint(tileMap.checkpointAt(x, y));
         return true;
     }
 
@@ -862,7 +964,17 @@ public class Hero {
         lungeTimer = Math.max(0f, lungeTimer - deltaSeconds);
         punchTimer = Math.max(0f, punchTimer - deltaSeconds);
         if (swingTime >= 0f) {
+            float previousTime = swingTime;
             swingTime += deltaSeconds;
+            // A heavy swing has a single hit event but two or three visible cuts.
+            for (int cut = swingCount - 1; cut >= 0; cut--) {
+                float start = swingWindup + (cut == 0 ? 0f : (cut + SWING_LIFT) * SWING_TIME);
+                if (previousTime < start && swingTime >= start) {
+                    if (cut == swingCount - 1) playWeaponSound(swingHeavy);
+                    else SoundCue.QUICK_SWING.playAt(x, y);
+                    break;
+                }
+            }
             if (localPlayer && !swingLanded && swingTime >= swingWindup) {
                 reportAttack(AttackEvent.Kind.MELEE_HIT, swingHeavy);
                 landSwing(swingHeavy, swingSide < 0f);
@@ -898,6 +1010,7 @@ public class Hero {
         state.attack.kind = kind;
         state.attack.heavy = heavy;
         state.attack.mirrored = swingSide < 0f;
+        state.attack.swing = swing;
         state.attack.targetX = mouse.x;
         state.attack.targetY = mouse.y;
         attackListener.accept(state);
@@ -905,11 +1018,14 @@ public class Hero {
 
     public void updateRemoteAttacks(float deltaSeconds) {
         advanceAttacks(deltaSeconds, false);
+        walk.blend(moving, deltaSeconds);
     }
 
     public void playRemoteAttack(PlayerState state) {
         applyNetworkState(state);
         AttackEvent event = state.attack;
+        swing = event.swing;
+        swingSide = event.mirrored ? -1f : 1f;
         mouse.set(event.targetX, event.targetY, 0f);
 
         switch (event.kind) {
@@ -943,6 +1059,8 @@ public class Hero {
         state.chargeTime = chargeTime;
         state.blocking = blocking;
         state.health = health;
+        state.checkpoint = checkpoint;
+        state.respawns = respawns;
         state.hidden = hidden;
         state.oneHitKills = oneHitKills;
         return state;
@@ -957,44 +1075,31 @@ public class Hero {
         }
         x = state.x;
         y = state.y;
-        facing = state.facing;
-        if (!facingIndex.containsKey(facing)) facing = "s";
+        updateStance(facingIndex.containsKey(state.facing) ? state.facing : "s", state.blocking);
         if (state.aimAngle == null) {
             aimAngle = FACING_ANGLE[facingIndex.get(facing)];
         } else {
             aimAngle = state.aimAngle;
         }
-        moving = state.moving;
-        animationTime = state.walkTime;
+        updateWalk(state.moving, state.walkTime);
         charging = state.charging;
         chargeTime = state.chargeTime;
-        blocking = state.blocking;
         health = state.health;
+        saveCheckpoint(state.checkpoint);
+        respawns = state.respawns;
         hidden = state.hidden;
         oneHitKills = state.oneHitKills;
     }
 
     public void draw(SpriteBatch batch) {
-        TextureRegion sprite = facingFrames.get(facing);
         int column = facingIndex.get(facing);
-        // While walking, a held weapon stays with the body side to side and rides up and down one step
-        // behind it; a shield is strapped on, so it moves exactly with the body.
-        int sway = 0;
-        int weaponLift = 0;
-        int bodyLift = 0;
-        if (moving) {
-            TextureRegion[] cycle = walkFrames.get(facing);
-            int step = (int) (animationTime * WALK_FPS) % cycle.length;
-            sprite = cycle[step];
-            boolean sideView = facing.equals("w") || facing.equals("e");
-            sway = sideView ? 0 : WALK_SWAY[step % WALK_SWAY.length];
-            bodyLift = -WALK_BOB[step % WALK_BOB.length];
-            weaponLift = -WALK_BOB[(step + WALK_BOB.length - 1) % WALK_BOB.length];
-        }
-        float drawX = Math.round(x - FRAME_WIDTH / 2f);
-        float drawY = Math.round(y - FEET_OFFSET);
-        float bodyX = drawX + sway;
-        float bodyY = drawY + bodyLift;
+        walk.sample(animationTime, moving, column == 2 || column == 6);
+        TextureRegion sprite = moving ? walkFrames.get(facing)[walk.frame] : facingFrames.get(facing);
+        float drawX = x - FRAME_WIDTH / 2f;
+        float drawY = y - FEET_OFFSET;
+        float bodyX = drawX + walk.sway;
+        float bodyY = drawY + walk.lift;
+        float weaponLift = walk.handLift;
         float aimDirectionX = MathUtils.cosDeg(aimAngle);
         float aimDirectionY = MathUtils.sinDeg(aimAngle);
 
@@ -1038,7 +1143,7 @@ public class Hero {
             tilt = staffTilt(cast);
         }
         // A bow being drawn is pushed out ahead, the way the hero faces, so the string hand stays by the chin.
-        float weaponX = drawX + sway + Math.round(aimDirectionX * lunge) + Math.round(MathUtils.cosDeg(FACING_ANGLE[column]) * bowPush)
+        float weaponX = bodyX + Math.round(aimDirectionX * lunge) + Math.round(MathUtils.cosDeg(FACING_ANGLE[column]) * bowPush)
                 - (column == FACING_CAMERA ? Math.round(bowInset) : 0);
         float weaponY = drawY + weaponLift + Math.round(aimDirectionY * lunge) + Math.round(MathUtils.sinDeg(FACING_ANGLE[column]) * bowPush) + Math.round(bowRaise);
         boolean facingCamera = MathUtils.sinDeg(FACING_ANGLE[column]) < 0f;
@@ -1137,7 +1242,7 @@ public class Hero {
         // Everything on the far side of the body, then the body, then everything on the near side.
         for (int pass = 0; pass < 2; pass++) {
             boolean behind = pass == 0;
-            if (!behind) batch.draw(sprite, drawX, drawY);
+            if (!behind) batch.draw(sprite, drawX + walk.offsetX, drawY + walk.offsetY);
 
             // On the far side the shield is beyond the arm that carries it; on the near side it covers that arm.
             if (offHand != null && behind) shieldSprite.drawBehind(batch, column, bodyX, bodyY);
@@ -1266,13 +1371,10 @@ public class Hero {
 
     /**
      * Works out where the weapon is mid-swing (swingX, swingY, swingRotation): turned about the
-     * hand, sweeping from one side of the aim to the other. A heavy attack with more than one
-     * swing comes back the other way each time.
+     * hand, sweeping from one side of the aim to the other.
      */
     private void placeSwing(int column, float weaponX, float weaponY) {
         float sweepTime = SWING_TIME * swingCount;
-        // Every cut comes down from the top: the blade starts on the upper side of the aim and
-        // ends on the lower side, whichever way the hero is aiming. It never cuts upward.
         float endOffset = -swingArc * swingSide;
         float offset;       // degrees the blade is from the aim
         float reach = 1f;   // how far out the hand is, 0 = carrying the weapon at rest
@@ -1302,22 +1404,22 @@ public class Hero {
         } else if (swingTime < swingWindup + sweepTime + swingHold) {
             float settled = (swingTime - swingWindup - sweepTime) / swingHold;
             offset = endOffset + Math.signum(endOffset) * SWING_OVERSHOOT * (1f - settled) * (1f - settled);
-            reach = 1f + FINISH_REACH / SWING_REACH;
+            reach = 1f + FINISH_REACH / SWING_REACH * MathUtils.sin(MathUtils.PI * settled);
         } else {
             float recovered = Math.min(1f, (swingTime - swingWindup - sweepTime - swingHold) / swingRecover);
             raised = reach = 1f - easeInOut(recovered);
             offset = endOffset;
         }
         // The hand carries the grip across in front of the hero, following the blade round.
-        float handAngle = aimAngle + offset * HAND_FOLLOW;
+        float handAngle = swingAngle() + offset * HAND_FOLLOW;
         // A charged swing brings the hand down from where the charge raised it, round an arc:
         // forward over the top first, then down, as the blade comes across.
         float descent = MathUtils.clamp(swingTime / (swingWindup + SWING_TIME * SWING_DESCENT), 0f, 1f);
         float stillBack = (float) Math.pow(1f - descent, SWORD_ARC);
         float stillUp = 1f - (float) Math.pow(descent, SWORD_ARC);
-        swingX = weaponX + Math.round(MathUtils.cosDeg(handAngle) * SWING_REACH * reach + swingStartX * stillBack);
-        swingY = weaponY + Math.round(MathUtils.sinDeg(handAngle) * SWING_REACH * reach + swingStartY * stillUp);
-        swingRotation = MathUtils.lerpAngleDeg(from, aimAngle + offset - UPRIGHT, raised);
+        swingX = weaponX + MathUtils.cosDeg(handAngle) * SWING_REACH * reach + swingStartX * stillBack;
+        swingY = weaponY + MathUtils.sinDeg(handAngle) * SWING_REACH * reach + swingStartY * stillUp;
+        swingRotation = MathUtils.lerpAngleDeg(from, swingAngle() + offset - UPRIGHT, raised);
     }
 
     /** 0 to 1, slow at both ends and quick through the middle. */
@@ -1485,6 +1587,7 @@ public class Hero {
     }
 
     public void dispose() {
+        if (isLocalPlayer() && charging) stopChargeSounds();
         texture.dispose();
         walkTexture.dispose();
         fistTexture.dispose();

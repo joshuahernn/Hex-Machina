@@ -4,6 +4,7 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Cursor;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.HdpiUtils;
 import com.badlogic.gdx.utils.Json;
 import com.badlogic.gdx.utils.JsonWriter;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -20,7 +21,8 @@ public class GameScreen extends ScreenAdapter {
     private final Networking networking = new Networking();
     private final Json json = new Json();
     private final PlayerState remote = new PlayerState();
-    private Hero remoteHero;
+    private final Hero[] remoteHeroes = new Hero[Networking.MAX_PLAYERS + 1];
+    private int previousPlayerId;
     private String networkStatus;
     private float sendTimer;
     // the HUD: the panels in the corners, and the console the cheats are typed into (backtick opens it)
@@ -49,6 +51,8 @@ public class GameScreen extends ScreenAdapter {
     @Override
     public void resize(int width, int height) {
         if (width == 0 || height == 0) return; // minimized
+        // Clear the menu's letterboxing when the game windows are tiled side by side.
+        HdpiUtils.glViewport(0, 0, width, height);
         mapCamera.resize(width, height);
         hud.resize(width, height, mapCamera.getScale());
     }
@@ -87,8 +91,13 @@ public class GameScreen extends ScreenAdapter {
 
         ScreenUtils.clear(0.24f, 0.26f, 0.28f, 1);
         int playerId = networking.getLocalPlayerId();
-        world.setEnemyReplica(playerId == Networking.CLIENT_PLAYER_ID);
-        if (playerId == Networking.CLIENT_PLAYER_ID) {
+        boolean client = Networking.isClient(playerId);
+        if (client && playerId != previousPlayerId && playerId <= tileMap.getPlayerSpawns().size()) {
+            player.setSpawn(tileMap.getPlayerSpawns().get(playerId - 1));
+        }
+        previousPlayerId = playerId;
+        world.setEnemyReplica(client);
+        if (client) {
             EnemyWorldState enemies = networking.pollEnemyState();
             if (enemies != null) world.applyEnemyState(enemies);
             HeroHit hit;
@@ -96,12 +105,15 @@ public class GameScreen extends ScreenAdapter {
                 player.applyHit(hit);
             }
         }
-        updateWeapons(playerId);
-        updateRemoteHero(delta);
+        for (int id = 1; id <= Networking.MAX_PLAYERS; id++) {
+            if (id == playerId) continue;
+            updateWeapons(id);
+            updateRemoteHero(id, delta);
+        }
         cheats.update();
         world.update(delta);
         player.update(delta, mapCamera.camera);
-        dungeonExit.update(delta, player, remoteHero);
+        dungeonExit.update(delta, player, remoteHeroes);
         if (dungeonExit.isLeft()) {
             game.setScreen(new VictoryScreen(game, dungeonExit.getRunTime()));
             return;
@@ -113,7 +125,7 @@ public class GameScreen extends ScreenAdapter {
         sendTimer += delta;
         if (sendTimer >= SEND_INTERVAL_SECONDS) {
             sendTimer %= SEND_INTERVAL_SECONDS;
-            if (playerId != 0) {
+            if (playerId != 0 && networking.hasPeers()) {
                 PlayerState state = player.networkState(playerId);
                 networking.sendPosition(json.toJson(state));
                 if (playerId == Networking.HOST_PLAYER_ID) {
@@ -125,8 +137,8 @@ public class GameScreen extends ScreenAdapter {
         batch.begin();
         tileMap.draw(batch, mapCamera.camera, row -> {
             world.drawRowFloor(batch, row);
-            if (remoteHero != null && remoteHero.getRow() == row) {
-                remoteHero.draw(batch);
+            for (Hero other : remoteHeroes) {
+                if (other != null && other.getRow() == row) other.draw(batch);
             }
             if (player.getRow() == row) player.draw(batch);
             world.drawRowAir(batch, row);
@@ -136,52 +148,56 @@ public class GameScreen extends ScreenAdapter {
 
         hud.project(batch);
         batch.begin();
-        statusPanels.draw(batch, player, remoteHero, playerId, dungeonExit.getLabel());
+        statusPanels.draw(batch, player, remoteHeroes, playerId, dungeonExit.getLabel());
         controlsPanel.draw(batch, player);
         hud.draw(batch);
         if (dungeonExit.getFade() > 0f) hud.art.box(batch, 0, 0, hud.getViewWidth(), hud.getViewHeight(), dungeonExit.getFadeColor());
         batch.end();
     }
 
-    /** The host answers what the joined player asked about floor weapons; the joined player takes what they are given. */
-    private void updateWeapons(int playerId) {
+    // Only the guest who requested a pickup should receive it.
+    private void updateWeapons(int senderId) {
         WeaponMessage message;
-        while ((message = networking.pollWeapon()) != null) {
-            if (playerId == Networking.CLIENT_PLAYER_ID) {
+        while ((message = networking.pollWeapon(senderId)) != null) {
+            if (message.kind == WeaponMessage.Kind.GIVE) {
                 player.swapWeapon(message.weapon);
-                continue;
+            } else {
+                Weapon given = world.answerWeaponRequest(message);
+                if (given != null) networking.sendWeapon(senderId, WeaponMessage.give(given));
             }
-            Weapon given = world.answerWeaponRequest(message);
-            if (given != null) networking.sendWeapon(WeaponMessage.give(given));
         }
     }
 
-    private void updateRemoteHero(float delta) {
-        if (!networking.sampleRemoteState(remote)) {
-            removeRemoteHero();
+    private void updateRemoteHero(int id, float delta) {
+        if (!networking.sampleRemoteState(id, remote)) {
+            removeRemoteHero(id);
             return;
         }
-        if (remoteHero == null || remoteHero.getHeroClass() != remote.heroClass) {
-            removeRemoteHero();
-            remoteHero = new Hero(remote.heroClass, tileMap, world, tileMap.getPlayerSpawns().get(0));
-            remoteHero.setHitListener(networking::sendHeroHit);
-            world.addHero(remoteHero);
+
+        Hero other = remoteHeroes[id];
+        if (other == null || other.getHeroClass() != remote.heroClass) {
+            removeRemoteHero(id);
+            int spawnIndex = id <= tileMap.getPlayerSpawns().size() ? id - 1 : 0;
+            other = new Hero(remote.heroClass, tileMap, world, tileMap.getPlayerSpawns().get(spawnIndex));
+            other.setHitListener(hit -> networking.sendHeroHit(id, hit));
+            world.addHero(other);
+            remoteHeroes[id] = other;
         }
-        remoteHero.updateRemoteAttacks(delta);
-        PlayerState attack = networking.pollRemoteAttack();
-        while (attack != null) {
-            remoteHero.playRemoteAttack(attack);
-            attack = networking.pollRemoteAttack();
+
+        other.updateRemoteAttacks(delta);
+        PlayerState attack;
+        while ((attack = networking.pollRemoteAttack(id)) != null) {
+            other.playRemoteAttack(attack);
         }
-        remoteHero.applyNetworkState(remote);
+        other.applyNetworkState(remote);
     }
 
-    private void removeRemoteHero() {
-        if (remoteHero != null) {
-            world.removeHero(remoteHero);
-            remoteHero.dispose();
-            remoteHero = null;
-        }
+    private void removeRemoteHero(int id) {
+        Hero other = remoteHeroes[id];
+        if (other == null) return;
+        world.removeHero(other);
+        other.dispose();
+        remoteHeroes[id] = null;
     }
 
     @Override
@@ -197,7 +213,7 @@ public class GameScreen extends ScreenAdapter {
         Gdx.graphics.setTitle("Hex Machina");
         Gdx.graphics.setSystemCursor(Cursor.SystemCursor.Arrow);
         crosshair.dispose();
-        removeRemoteHero();
+        for (int id = 1; id <= Networking.MAX_PLAYERS; id++) removeRemoteHero(id);
         player.dispose();
         world.dispose();
         tileMap.dispose();

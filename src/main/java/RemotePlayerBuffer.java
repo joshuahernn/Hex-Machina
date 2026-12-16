@@ -70,6 +70,8 @@ final class RemotePlayerBuffer {
         result.chargeTime = from.chargeTime;
         result.blocking = from.blocking;
         result.health = from.health;
+        result.checkpoint = from.checkpoint;
+        result.respawns = from.respawns;
         result.hidden = from.hidden;
         result.oneHitKills = from.oneHitKills;
 
@@ -83,6 +85,8 @@ final class RemotePlayerBuffer {
 
         Sample after = history.get(1);
         PlayerState to = after.state;
+        // Hold the last position until the respawn arrives, then snap to the checkpoint.
+        if (from.respawns != to.respawns) return true;
 
         long elapsedTime = drawTime - before.timeNanos;
         long totalTime = after.timeNanos - before.timeNanos;
@@ -96,11 +100,10 @@ final class RemotePlayerBuffer {
             result.chargeTime = MathUtils.lerp(from.chargeTime, to.chargeTime, progress);
         }
 
-        // Only blend the walk cycle while it is continuing (it resets when the player stops).
-        if (from.moving && to.moving) {
-            if (to.walkTime >= from.walkTime) {
-                result.walkTime = MathUtils.lerp(from.walkTime, to.walkTime, progress);
-            }
+        // Stride time follows distance and holds steady through a stop.
+        if (to.walkTime > from.walkTime) {
+            result.walkTime = MathUtils.lerp(from.walkTime, to.walkTime, progress);
+            result.moving = true;
         }
 
         return true;

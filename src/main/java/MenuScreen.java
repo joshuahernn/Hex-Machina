@@ -109,6 +109,7 @@ public class MenuScreen extends ScreenAdapter {
     private boolean activate(Option option) {
         switch (option) {
             case START -> {
+                SoundCue.MENU_SELECT.play();
                 game.setScreen(new ClassSelectScreen(game));
                 return true;
             }

@@ -20,13 +20,14 @@ public class BossState {
     public float warningX, warningY, warningRadius, warningAngle, warningLength, warningProgress;
     public float[] spots = {}; // the spots a warning marks: x then y of each
     public float[] orbs = {}; // what an attack has left loose in the room: x then y of the floor under each
+    public int ringSequence, seekerSequence; // the Archon can cast several times without changing pose
 
-    public static boolean areValid(BossState[] bosses, Key[] keys) {
+    public static boolean areValid(BossState[] bosses, Key[] keys, PartyDifficulty difficulty) {
         if (bosses == null || keys == null) return false;
         for (BossState boss : bosses) {
-            if (boss == null || boss.type == null || boss.id < 0
+            if (boss == null || boss.type == null || boss.id < 0 || boss.ringSequence < 0 || boss.seekerSequence < 0
                     || !Float.isFinite(boss.x) || !Float.isFinite(boss.y) || !Float.isFinite(boss.lookAngle)
-                    || !(boss.health > 0f && boss.health <= boss.type.maxHealth)
+                    || !(boss.health >= 0f && boss.health <= boss.type.maxHealth * difficulty.bossHealth)
                     || !nonnegative(boss.hurtTime) || !nonnegative(boss.walkTime)
                     || boss.pose < Boss.NO_POSE || boss.pose >= Boss.MAX_POSES
                     || boss.warningKind < Boss.WARNING_NONE || boss.warningKind > Boss.WARNING_SPOTS

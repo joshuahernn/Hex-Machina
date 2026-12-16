@@ -123,7 +123,7 @@ public class EnemyAI implements RouteWalker {
     }
 
     public void update(float deltaSeconds, ArrayList<Hero> heroes) {
-        cooldown = Math.max(0f, cooldown - deltaSeconds);
+        cooldown = Math.max(0f, cooldown - deltaSeconds * world.getDifficulty().attackRate);
         staggerGuard = Math.max(0f, staggerGuard - deltaSeconds);
         if (staggerTimer > 0f) {
             staggerTimer -= deltaSeconds;
@@ -249,6 +249,7 @@ public class EnemyAI implements RouteWalker {
     }
 
     private void chase(float deltaSeconds, ArrayList<Hero> heroes) {
+        float speed = enemy.type.chaseSpeed * world.getDifficulty().pursuit;
         Hero hero = trackedHero(heroes);
         if (hero != null) {
             lastSeenX = hero.getX();
@@ -267,7 +268,7 @@ public class EnemyAI implements RouteWalker {
                 // close enough to walk straight at them, stopping just short if it strikes in melee
                 path.clear();
                 if (distance > enemy.type.attackRange * MELEE_STOP) {
-                    enemy.moveToward(lastSeenX, lastSeenY, enemy.type.chaseSpeed, deltaSeconds);
+                    enemy.moveToward(lastSeenX, lastSeenY, speed, deltaSeconds);
                     enemy.lookToward(lastSeenX, lastSeenY);
                 }
                 return;
@@ -288,7 +289,7 @@ public class EnemyAI implements RouteWalker {
             if (hero == null) startSearch();
             return;
         }
-        if (followPath(enemy.type.chaseSpeed, deltaSeconds) && hero == null) startSearch();
+        if (followPath(speed, deltaSeconds) && hero == null) startSearch();
         if (hero != null) enemy.lookToward(lastSeenX, lastSeenY);
     }
 
@@ -303,7 +304,7 @@ public class EnemyAI implements RouteWalker {
 
     private void attack(float deltaSeconds, ArrayList<Hero> heroes) {
         EnemyType type = enemy.type;
-        attackTimer += deltaSeconds;
+        attackTimer += deltaSeconds * world.getDifficulty().attackRate;
         if (attackTimer < type.windupTime) {
             // It follows its target for most of the wind-up, then commits to where they were.
             Hero hero = trackedHero(heroes);
@@ -313,7 +314,7 @@ public class EnemyAI implements RouteWalker {
             }
             enemy.lookToward(aimX, aimY);
             enemy.setAttackFrame(attackTimer < type.windupTime * 0.4f ? Enemy.WINDUP_START : Enemy.WINDUP_HELD);
-        } else if (attackTimer < type.windupTime + type.strikeTime) {
+        } else if (!struck || attackTimer < type.windupTime + type.strikeTime) {
             if (!struck) strike(heroes);
             enemy.setAttackFrame(Enemy.STRIKE);
         } else if (attackTimer < type.windupTime + type.strikeTime + type.recoverTime) {

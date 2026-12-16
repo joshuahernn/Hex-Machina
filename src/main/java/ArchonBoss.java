@@ -15,7 +15,7 @@ import java.util.Iterator;
  *    direction. The hall's columns stop them.
  *  - Seekers: slow orbs that turn to follow the nearest hero. They can be outrun, and they
  *    burst on a wall.
- *  - From the second phase and beyond it calls in a lancer and a caster, and another pair once those are gone.
+ *  - After the opening ring it calls in lancers and casters, replacing losses as the fight goes on.
  *  - During the third phase the ring is two rings, the second fires through the gaps of the first.
  */
 public class ArchonBoss extends Boss {
@@ -67,10 +67,6 @@ public class ArchonBoss extends Boss {
     private static final int MAX_SEEKERS = 8;
     private static final float SEEKER_LONG_FLOWN = 1000f; // A seeker counts as having flown far: its whole tail shows.
 
-    private static final float SUMMON_TIME = 1.6f; // Seconds from the call to the robots landing.
-    private static final float SUMMON_COOLDOWN = 10f; // Seconds after a pair of robots is destroyed before it calls another.
-    private static final int MINIONS = 2;
-
     private enum State { WAIT, RING, SEEK, VANISH, SUMMON }
 
     /** A seeking orb: the floor spot it is over, the way it is heading, and how long it has left. */
@@ -90,10 +86,10 @@ public class ArchonBoss extends Boss {
     private boolean ringNext = true; // it takes its two attacks in turn
     private int ringsFired;
     private int seekersCast;
-    private float summonCooldown;
+    private int ringSequence, seekerSequence;
+    private boolean receivedSnapshot;
     private float effectClock; // only for animating what it draws
     private final ArrayList<Seeker> seekers = new ArrayList<>();
-    private final ArrayList<Integer> minions = new ArrayList<>(); // the ids of the robots it last called in
 
     public ArchonBoss(int id, Art art, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
         super(BossType.ARCHON, id, art, tileMap, world, spawnTile);
@@ -115,22 +111,58 @@ public class ArchonBoss extends Boss {
 
     @Override
     protected void poseChanged(int before, int after) {
+        if (before == POSE_RING_GATHER) SoundCue.ARCHON_GATHER.stop();
+        if (before == POSE_SUMMON) SoundCue.ARCHON_SUMMON.stop();
         if (after == POSE_VANISH || before == POSE_VANISH) {
+            if (after == POSE_VANISH) SoundCue.ARCHON_TELEPORT.playAt(x, y);
+            else SoundCue.ARCHON_RETURN.playAt(x, y);
             // a ring of light where it goes, and another where it comes back
             world.playEffect(EffectType.READY_MAGENTA, x, y + CAST_HEIGHT, 0f);
+        } else if (after == POSE_RING_GATHER) {
+            playWindup(SoundCue.ARCHON_GATHER);
         } else if (after == POSE_RING_RELEASE) {
             world.playEffect(EffectType.READY_MAGENTA, x, y + BODY_HEIGHT, 0f);
+        } else if (after == POSE_SUMMON) {
+            playWindup(SoundCue.ARCHON_SUMMON);
         } else if (before == POSE_SUMMON && after == NO_POSE) {
             playLandings();
         }
     }
 
     @Override
+    void playDefeat() {
+        SoundCue.ARCHON_GATHER.stop();
+        SoundCue.ARCHON_SUMMON.stop();
+        SoundCue.ARCHON_DEFEAT.playAt(x, y);
+    }
+
+    @Override
+    public BossState snapshot() {
+        BossState state = super.snapshot();
+        state.ringSequence = ringSequence;
+        state.seekerSequence = seekerSequence;
+        return state;
+    }
+
+    @Override
+    public void applySnapshot(BossState state) {
+        super.applySnapshot(state);
+        // A new guest starts with the current counts, without replaying earlier spells.
+        if (receivedSnapshot) {
+            if (state.ringSequence > ringSequence) SoundCue.ARCHON_RING.playAt(x, y);
+            if (state.seekerSequence > seekerSequence) SoundCue.ARCHON_SEEKER.playAt(x, y);
+        }
+        ringSequence = state.ringSequence;
+        seekerSequence = state.seekerSequence;
+        receivedSnapshot = true;
+    }
+
+    @Override
     protected void think(float deltaSeconds, Hero target, ArrayList<Hero> heroes) {
-        timer += deltaSeconds;
-        pause = Math.max(0f, pause - deltaSeconds);
+        float attackDelta = deltaSeconds * PartyDifficulty.ATTACK_SPEED;
+        timer += state == State.VANISH ? deltaSeconds : attackDelta;
+        pause = Math.max(0f, pause - attackDelta);
         untilVanish -= deltaSeconds;
-        if (!anyStanding(minions)) summonCooldown = Math.max(0f, summonCooldown - deltaSeconds);
         steerSeekers(deltaSeconds, heroes);
         switch (state) {
             case WAIT:
@@ -146,7 +178,7 @@ public class ArchonBoss extends Boss {
                 vanish(target, heroes);
                 break;
             case SUMMON:
-                summon();
+                if (updateSummon(timer, POSE_SUMMON)) backToWaiting(PAUSE_BETWEEN_ATTACKS * tempo());
                 break;
         }
     }
@@ -174,10 +206,11 @@ public class ArchonBoss extends Boss {
             return;
         }
         if (pause > 0f) return;
-        if (getPhase() >= 1 && !anyStanding(minions) && summonCooldown <= 0f) {
+        if (ringSequence > 0 && markReinforcements()) {
             enter(State.SUMMON);
-            markLandings(MINIONS);
-        } else if (ringNext) {
+            return;
+        }
+        if (ringNext) {
             ringsFired = 0;
             enter(State.RING);
         } else {
@@ -217,6 +250,8 @@ public class ArchonBoss extends Boss {
     }
 
     private void fireRing(boolean throughTheGaps) {
+        ringSequence++;
+        SoundCue.ARCHON_RING.playAt(x, y);
         int count = RING_ORBS[getPhase()];
         float step = 360f / count;
         float first = lookAngle + (throughTheGaps ? step / 2f : 0f);
@@ -251,7 +286,11 @@ public class ArchonBoss extends Boss {
         int facing = Math.floorMod(Math.round(lookAngle / 45f), 8);
         seeker.x = x + CLAW_X[facing];
         seeker.y = y + CLAW_Y[facing] - GameWorld.FLIGHT_HEIGHT;
-        if (!tileMap.isWallAt(seeker.x, seeker.y)) seekers.add(seeker);
+        if (!tileMap.isWallAt(seeker.x, seeker.y)) {
+            seekers.add(seeker);
+            seekerSequence++;
+            SoundCue.ARCHON_SEEKER.playAt(x, y);
+        }
     }
 
     /** Moves every seeker: each turns toward the nearest hero as fast as it can, and bursts on a hero or a wall. */
@@ -321,22 +360,10 @@ public class ArchonBoss extends Boss {
         backToWaiting(ARRIVE_PAUSE);
     }
 
-    private void summon() {
-        float arriving = SUMMON_TIME * tempo();
-        if (timer < arriving) {
-            setPose(POSE_SUMMON);
-            showLandings(timer / arriving);
-            return;
-        }
-        landRobots(minions, EnemyType.LANCER, EnemyType.CASTER);
-        summonCooldown = SUMMON_COOLDOWN;
-        backToWaiting(PAUSE_BETWEEN_ATTACKS * tempo());
-    }
-
     @Override
     public void drawAttack(SpriteBatch batch, Texture pixel) {
         effectClock += Gdx.graphics.getDeltaTime();
-        if (warningKind == WARNING_SPOTS && getPose() == POSE_SUMMON) drawLandingColumns(batch, pixel);
+        super.drawAttack(batch, pixel);
     }
 
     /** The way a seeker points: at the hero it is after. Every computer can work this out, so it is not sent. */

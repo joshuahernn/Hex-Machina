@@ -2,6 +2,7 @@ import com.badlogic.gdx.utils.IntSet;
 
 /** The living robots, airborne enemy shots and weapons on the floor in one host update. */
 public class EnemyWorldState {
+    public int partySize = 1; // Peak simultaneous players in the host's run.
     public Robot[] robots = {};
     public Shot[] shots = {};
     public BossState[] bosses = {};
@@ -32,13 +33,15 @@ public class EnemyWorldState {
     }
 
     public boolean isValid() {
-        if (robots == null || shots == null || gatesOpen < 0 || !BossState.areValid(bosses, keys)) return false;
+        if (partySize < 1 || partySize > Networking.MAX_PLAYERS) return false;
+        PartyDifficulty difficulty = PartyDifficulty.forSize(partySize);
+        if (robots == null || shots == null || gatesOpen < 0 || !BossState.areValid(bosses, keys, difficulty)) return false;
         IntSet ids = new IntSet();
         for (Robot robot : robots) {
             if (robot == null || robot.type == null || robot.id < 0 || !ids.add(robot.id)
                     || !Float.isFinite(robot.x) || !Float.isFinite(robot.y) || !Float.isFinite(robot.lookAngle)
-                    || !(robot.health > 0f && robot.health <= robot.type.maxHealth)
-                    || !(robot.shield >= 0f && robot.shield <= robot.type.maxShield)
+                    || !(robot.health > 0f && robot.health <= robot.type.maxHealth * difficulty.robotHealth)
+                    || !(robot.shield >= 0f && robot.shield <= robot.type.maxShield * difficulty.robotHealth)
                     || !nonnegative(robot.walkTime) || !nonnegative(robot.hurtTime) || !nonnegative(robot.awareness)
                     || robot.attackFrame < Enemy.NOT_ATTACKING || robot.attackFrame > Enemy.RECOVER) return false;
         }

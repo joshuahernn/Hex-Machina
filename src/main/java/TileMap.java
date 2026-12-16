@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.FloatArray;
+import com.badlogic.gdx.utils.IntSet;
 
 import java.util.ArrayList;
 
@@ -34,6 +35,8 @@ public class TileMap {
     public static final char TORCH_WALL = 'T';
     public static final char FLOOR = '.';
     public static final char PLAYER_SPAWN = 'P';
+    public static final char ARENA = 'A'; // Entering this floor saves the room as a checkpoint.
+    public static final char RESPAWN = 'R'; // Arena spawn slots in player order, left to right.
     public static final char BARREL = 'B';
     public static final char CRATE = 'K';
     public static final char CHEST = 'C';
@@ -87,6 +90,8 @@ public class TileMap {
     private int cols;
     private int rows;
     private final ArrayList<GridPoint2> playerSpawns = new ArrayList<>();
+    private final ArrayList<ArrayList<GridPoint2>> checkpointSpawns = new ArrayList<>();
+    private int[][] checkpoints;
     private final ArrayList<GridPoint2> enemySpawns = new ArrayList<>();
     private final ArrayList<GridPoint2> bossSpawns = new ArrayList<>();
     // left tile of each two-tile-wide gate, in the order the party reaches them (bottom of the map first)
@@ -105,6 +110,9 @@ public class TileMap {
     private final Texture barrelTexture;
     private final Texture crateTexture;
     private final Texture chestTexture;
+    private final Texture openChestTexture;
+    private final ArrayList<GridPoint2> chests = new ArrayList<>();
+    private final IntSet openedChests = new IntSet();
     private final Texture torchTexture;
     private final Texture torchGlowTexture;
     private final Texture gateTexture;
@@ -122,6 +130,7 @@ public class TileMap {
         barrelTexture = new Texture(Gdx.files.internal("objects/barrel.png"));
         crateTexture = new Texture(Gdx.files.internal("objects/crate.png"));
         chestTexture = new Texture(Gdx.files.internal("objects/chest_closed.png"));
+        openChestTexture = new Texture(Gdx.files.internal("objects/chest_open.png"));
         torchTexture = new Texture(Gdx.files.internal("objects/torch.png"));
         torchGlowTexture = new Texture(Gdx.files.internal("objects/torch_glow.png"));
         // The light must not reach the top of the wall the torch hangs on, or the floor behind
@@ -162,6 +171,7 @@ public class TileMap {
         rows = lines.size();
         cols = lines.get(0).length();
         tiles = new char[rows][cols];
+        checkpoints = new int[rows][cols];
         gateOpen = new boolean[rows][cols];
         gateSlide = new float[rows][cols];
         revealWanted = new boolean[rows][cols];
@@ -173,10 +183,13 @@ public class TileMap {
             int row = rows - 1 - i;
             for (int col = 0; col < cols; col++) {
                 char c = line.charAt(col);
+                if (c == CHEST) chests.add(new GridPoint2(col, row));
                 switch (c) {
                     case WALL:
                     case TORCH_WALL:
                     case FLOOR:
+                    case ARENA:
+                    case RESPAWN:
                     case BARREL:
                     case CRATE:
                     case CHEST:
@@ -190,7 +203,7 @@ public class TileMap {
                         break;
                     case BOSS_SPAWN:
                         bossSpawns.add(new GridPoint2(col, row));
-                        tiles[row][col] = FLOOR;
+                        tiles[row][col] = ARENA;
                         break;
                     case PLAYER_SPAWN:
                         playerSpawns.add(new GridPoint2(col, row));
@@ -204,9 +217,17 @@ public class TileMap {
         if (playerSpawns.isEmpty()) {
             throw new IllegalArgumentException(mapFile + ": missing player spawn '" + PLAYER_SPAWN + "'");
         }
+        // The bottom-up scan reaches each arena before its gate. Zero means no checkpoint.
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
                 char tile = tiles[row][col];
+                if (tile == ARENA || tile == RESPAWN) {
+                    int stage = gates.size();
+                    while (checkpointSpawns.size() <= stage) checkpointSpawns.add(new ArrayList<>());
+                    if (tile == RESPAWN) checkpointSpawns.get(stage).add(new GridPoint2(col, row));
+                    checkpoints[row][col] = stage + 1;
+                    tiles[row][col] = FLOOR;
+                }
                 if ((tile == TORCH_WALL || tile == GATE || tile == EXIT) && isWall(col, row - 1)) {
                     throw new IllegalArgumentException(mapFile + ": '" + tile + "' on line " + (rows - row)
                             + ", column " + (col + 1) + " needs floor below it, because it is drawn on a wall face");
@@ -239,6 +260,20 @@ public class TileMap {
 
     public ArrayList<GridPoint2> getPlayerSpawns() {
         return playerSpawns;
+    }
+
+    public int checkpointAt(float x, float y) {
+        int col = (int) Math.floor(x / TILE_SIZE);
+        int row = rowAt(y);
+        if (col < 0 || col >= cols || row < 0 || row >= rows) return 0;
+        return checkpoints[row][col];
+    }
+
+    public GridPoint2 checkpointSpawn(int checkpoint, int playerIndex) {
+        if (checkpoint < 1 || checkpoint > checkpointSpawns.size()) return null;
+        ArrayList<GridPoint2> spawns = checkpointSpawns.get(checkpoint - 1);
+        if (spawns.isEmpty()) return null;
+        return spawns.get(playerIndex % spawns.size());
     }
 
     public ArrayList<GridPoint2> getEnemySpawns() {
@@ -283,6 +318,8 @@ public class TileMap {
      * Unlocks both tiles of the gate.
      */
     public void openGate(GridPoint2 gate) {
+        if (isGateUnlocked(gate)) return;
+        SoundCue.STONE_GATE.playAt((gate.x + 1f) * TILE_SIZE, (gate.y + 0.5f) * TILE_SIZE);
         gateOpen[gate.y][gate.x] = true;
         if (isDoorTile(GATE, gate.x + 1, gate.y)) gateOpen[gate.y][gate.x + 1] = true;
     }
@@ -474,14 +511,26 @@ public class TileMap {
         return wallPieces[sheetRow][sheetColumn];
     }
 
-    private Texture propTexture(char tile) {
-        switch (tile) {
+    /** The lid is cosmetic until chests have loot. Each player can open it once per run. */
+    public void openChestNear(float x, float y) {
+        for (GridPoint2 chest : chests) {
+            float cx = (chest.x + 0.5f) * TILE_SIZE;
+            float cy = (chest.y + 0.5f) * TILE_SIZE;
+            if (Math.hypot(x - cx, y - cy) > TILE_SIZE * 1.25f || !hasClearLine(x, y, cx, cy)) continue;
+            if (!openedChests.add(chest.y * cols + chest.x)) continue;
+            SoundCue.CHEST_LID.playAt(cx, cy);
+            return;
+        }
+    }
+
+    private Texture propTexture(int col, int row) {
+        switch (tiles[row][col]) {
             case BARREL:
                 return barrelTexture;
             case CRATE:
                 return crateTexture;
             case CHEST:
-                return chestTexture;
+                return openedChests.contains(row * cols + col) ? openChestTexture : chestTexture;
             default:
                 return null;
         }
@@ -638,7 +687,7 @@ public class TileMap {
                     }
                 } else {
                     if (row >= 0 && row < rows && tiles[row][col] == GATE) drawOpenDoor(batch, col, row, x, y - WALL_BASE);
-                    Texture prop = propTexture(tiles[row][col]);
+                    Texture prop = propTexture(col, row);
                     if (prop != null) {
                         batch.draw(prop, x, y);
                         // a wall in front of a prop covers it: that wall is drawn next, with a window over the prop
@@ -655,14 +704,18 @@ public class TileMap {
 
         windows.clear(); // each window lasts one draw. Whatever is still behind a wall reports itself again
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        float nearestTorch = Float.MAX_VALUE;
         for (int row = Math.max(0, rowMin - 2); row <= Math.min(rows - 1, rowMax + 2); row++) {
             for (int col = Math.max(0, colMin - 3); col <= Math.min(cols - 1, colMax + 3); col++) {
                 if (tiles[row][col] != TORCH_WALL) continue;
+                nearestTorch = Math.min(nearestTorch, SoundCue.distanceSquared(
+                        (col + 0.5f) * TILE_SIZE, row * TILE_SIZE + TORCH_GLOW_Y));
                 batch.draw(torchGlow,
                         col * TILE_SIZE + TILE_SIZE / 2f - torchGlow.getRegionWidth() / 2f,
                         row * TILE_SIZE + TORCH_GLOW_Y - torchGlowTexture.getHeight() / 2f);
             }
         }
+        SoundCue.updateTorches(nearestTorch, Gdx.graphics.getDeltaTime());
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
@@ -673,6 +726,7 @@ public class TileMap {
         barrelTexture.dispose();
         crateTexture.dispose();
         chestTexture.dispose();
+        openChestTexture.dispose();
         torchTexture.dispose();
         torchGlowTexture.dispose();
         gateTexture.dispose();

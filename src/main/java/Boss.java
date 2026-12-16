@@ -84,6 +84,9 @@ public abstract class Boss implements RouteWalker {
     private static final float ARRIVED_DISTANCE = 2f;
     private static final float REACH_STEP = 4f; // A line's way to a wall is felt out this many pixels at a time.
     // Robots a boss calls in: where they can land, in tiles from the boss, and how their arrival looks.
+    private static final int SOLO_MINIONS = 3; // One more per extra player and per phase.
+    private static final float SUMMON_TIME = 1.6f;
+    private static final float SUMMON_COOLDOWN = 10f; // Attack time from one landing until the next call.
     private static final int[][] LANDING_OFFSETS = {{3, 0}, {-3, 0}, {0, 3}, {0, -3}, {2, 2}, {-2, 2}, {2, -2}, {-2, -2}};
     private static final float LANDING_RADIUS = 15f; // The mark on the floor where each one will land.
     private static final float LANDING_SHAKE = 5f;
@@ -124,6 +127,9 @@ public abstract class Boss implements RouteWalker {
     private float hurtTimer;
     private boolean moving;
     private float walkTime;
+    private int lastStride = -1;
+    private int lastWarning = WARNING_NONE;
+    private int lastPhase = -1;
     private int pose = NO_POSE;
     private boolean awake;
     private int phase;
@@ -144,6 +150,8 @@ public abstract class Boss implements RouteWalker {
     protected float[] spots = {}; // the spots a warning marks (a volley coming down, robots landing): x then y of each
     protected float[] orbs = {}; // what an attack has left loose in the room, for the subclass to draw: x then y of the floor under each
     private final ArrayList<GridPoint2> landings = new ArrayList<>(); // the tiles robots being called in will land on
+    private final ArrayList<Integer> minions = new ArrayList<>();
+    private float summonCooldown;
 
     protected Boss(BossType type, int id, Art art, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
         this.type = type;
@@ -153,7 +161,7 @@ public abstract class Boss implements RouteWalker {
         this.world = world;
         homeX = x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
         homeY = y = tileMap.standingY(spawnTile.x, spawnTile.y, HITBOX_HEIGHT);
-        health = type.maxHealth;
+        health = getMaxHealth();
     }
 
     /**
@@ -194,6 +202,7 @@ public abstract class Boss implements RouteWalker {
             goHome(deltaSeconds);
             return;
         }
+        summonCooldown = Math.max(0f, summonCooldown - deltaSeconds * PartyDifficulty.ATTACK_SPEED);
         think(deltaSeconds, target, heroes);
     }
 
@@ -202,7 +211,7 @@ public abstract class Boss implements RouteWalker {
         calmDown();
         setPose(NO_POSE);
         warningKind = WARNING_NONE;
-        health = Math.min(type.maxHealth, health + type.maxHealth * MEND_RATE * deltaSeconds);
+        health = Math.min(getMaxHealth(), health + getMaxHealth() * MEND_RATE * deltaSeconds);
         if (walkToward(homeX, homeY, type.walkSpeed, deltaSeconds)) {
             lookAngle = -90f;
             awake = false;
@@ -215,7 +224,7 @@ public abstract class Boss implements RouteWalker {
     }
 
     private int phaseFor(float health) {
-        return phaseFor(health, type.maxHealth);
+        return phaseFor(health, getMaxHealth());
     }
 
     /** 0 at first, 1 below two thirds of its health, 2 below one third. */
@@ -225,7 +234,12 @@ public abstract class Boss implements RouteWalker {
 
     /** What to multiply a wind-up or a pause by: 1 at first, less in each later phase. */
     protected float tempo() {
-        return PHASE_TEMPO[phase];
+        return PHASE_TEMPO[phase] / world.getDifficulty().bossRate;
+    }
+
+    /** Follow phase and party pitch. The pose change stops the cue when the wind-up ends. */
+    protected void playWindup(SoundCue cue) {
+        cue.playAt(x, y, 1f, PHASE_TEMPO[1] / tempo());
     }
 
     /**
@@ -419,6 +433,15 @@ public abstract class Boss implements RouteWalker {
         return health;
     }
 
+    public float getMaxHealth() {
+        return type.maxHealth * world.getDifficulty().bossHealth;
+    }
+
+    void scaleHealth(PartyDifficulty before, PartyDifficulty after) {
+        // Round only once so a boss right at a phase boundary stays in that phase.
+        health = (float) ((double) health * after.bossHealth / before.bossHealth);
+    }
+
     /** Whether a shot drawn at (shotX, shotY) on screen is on the boss's body. */
     public boolean isStruckAt(float shotX, float shotY) {
         return Math.abs(shotX - x) <= BODY_HALF_WIDTH && shotY >= y && shotY <= y + BODY_HEIGHT;
@@ -436,7 +459,8 @@ public abstract class Boss implements RouteWalker {
         state.x = x;
         state.y = y;
         state.lookAngle = lookAngle;
-        state.health = health;
+        // A projectile can finish the boss after its turn. Keep that last cast in the snapshot.
+        state.health = Math.max(0f, health);
         state.hurtTime = hurtTimer;
         state.walkTime = walkTime;
         state.moving = moving;
@@ -460,6 +484,7 @@ public abstract class Boss implements RouteWalker {
         y = state.y;
         lookAngle = state.lookAngle;
         health = state.health;
+        phase = phaseFor(health);
         hurtTimer = state.hurtTime;
         walkTime = state.walkTime;
         moving = state.moving;
@@ -474,6 +499,40 @@ public abstract class Boss implements RouteWalker {
         spots = state.spots;
         orbs = state.orbs;
         setPose(Math.min(state.pose, art.attackFrames[0].length - 1));
+    }
+
+    void updateSounds() {
+        if (type == BossType.WARDEN && warningKind != lastWarning) {
+            if (lastWarning == WARNING_SPOTS) playLandings();
+            if (warningKind != WARNING_NONE) SoundCue.BOSS_WARNING.playAt(x, y);
+        }
+        lastWarning = warningKind;
+        if (awake && phase > lastPhase && type != BossType.WARDEN) {
+            SoundCue wake = type == BossType.BOMBARD ? SoundCue.BOMBARD_WAKE : SoundCue.ARCHON_WAKE;
+            wake.playAt(x, y, lastPhase < 0 ? 1f : 0.8f, 1f + phase * 0.12f);
+        }
+        lastPhase = awake ? phase : -1;
+        if (moving && (type == BossType.WARDEN || type == BossType.BOMBARD)) {
+            // Two footsteps per six-frame walk cycle.
+            int stride = (int) (walkTime * WALK_FPS) / 3;
+            if (stride != lastStride) {
+                if (type == BossType.WARDEN) SoundCue.WARDEN_STRIDE.playAt(x, y);
+                else SoundCue.BOMBARD_STRIDE.playAt(x, y, 1f, stride % 2 == 0 ? 0.93f : 1.07f);
+            }
+            lastStride = stride;
+        }
+    }
+
+    /** Bring the score forward in later phases and fade it near the edge of the arena. */
+    float battleIntensity() {
+        if (!awake) return 0f;
+        float distance = (float) Math.sqrt(SoundCue.distanceSquared(x, y));
+        float proximity = MathUtils.clamp((LEASH_RANGE - distance) / (LEASH_RANGE - WAKE_RANGE), 0f, 1f);
+        return proximity * (0.8f + phase * 0.2f);
+    }
+
+    void playDefeat() {
+        SoundCue.ROBOT_DEFEAT.playAt(x, y, 1.45f, 0.7f);
     }
 
     public void draw(SpriteBatch batch) {
@@ -501,54 +560,73 @@ public abstract class Boss implements RouteWalker {
         }
     }
 
-    /** Picks up to `count` floor tiles near the boss for robots to land on, and makes them the warning's spots. */
-    protected void markLandings(int count) {
+    /** Between attacks, mark only the reinforcements needed to reach this phase's limit. */
+    protected boolean markReinforcements() {
+        if (summonCooldown > 0f) return false;
+        minions.removeIf(id -> !world.hasEnemy(id));
+        int limit = SOLO_MINIONS + (world.getDifficulty().players - 1) + getPhase();
+        int count = limit - minions.size();
+        if (count <= 0) return false;
+
         landings.clear();
         GridPoint2 here = tileOf(x, y);
         int first = MathUtils.random(LANDING_OFFSETS.length - 1);
         for (int i = 0; i < LANDING_OFFSETS.length && landings.size() < count; i++) {
             int[] offset = LANDING_OFFSETS[(first + i) % LANDING_OFFSETS.length];
             GridPoint2 tile = new GridPoint2(here.x + offset[0], here.y + offset[1]);
-            if (!tileMap.isSolid(tile.x, tile.y)) landings.add(tile);
+            if (tileMap.isSolid(tile.x, tile.y)) continue;
+            // A surviving robot still owns its spawn tile's ID, even after it moves.
+            if (world.hasEnemy(tile.y * tileMap.getCols() + tile.x)) continue;
+            landings.add(tile);
         }
         spots = new float[landings.size() * 2];
         for (int i = 0; i < landings.size(); i++) {
             spots[i * 2] = (landings.get(i).x + 0.5f) * TileMap.TILE_SIZE;
             spots[i * 2 + 1] = (landings.get(i).y + 0.5f) * TileMap.TILE_SIZE;
         }
+        return !landings.isEmpty();
     }
 
-    /** Shows the landing marks. Call each frame while the robots are on their way; progress is 0 to 1. */
-    protected void showLandings(float progress) {
-        warningKind = WARNING_SPOTS;
-        warningRadius = LANDING_RADIUS;
-        warningProgress = progress;
-    }
-
-    /** Puts a robot on each marked tile, of the kinds given in turn, and notes their ids. */
-    protected void landRobots(ArrayList<Integer> ids, EnemyType... kinds) {
-        ids.clear();
+    /** Keep the marked wave fixed during its warning, even if another player joins. */
+    protected boolean updateSummon(float timer, int summonPose) {
+        float arriving = SUMMON_TIME * tempo();
+        if (timer < arriving) {
+            setPose(summonPose);
+            warningKind = WARNING_SPOTS;
+            warningRadius = LANDING_RADIUS;
+            warningProgress = timer / arriving;
+            return false;
+        }
         for (int i = 0; i < landings.size(); i++) {
-            int id = world.spawnEnemy(kinds[i % kinds.length], landings.get(i));
-            if (id >= 0) ids.add(id);
+            int id = world.spawnEnemy(type.minionAt(i), landings.get(i));
+            if (id >= 0) minions.add(id);
         }
+        summonCooldown = SUMMON_COOLDOWN;
+        return true;
     }
 
-    /** Whether any of these robots is still standing. */
-    protected boolean anyStanding(ArrayList<Integer> ids) {
-        for (int id : ids) {
-            if (world.hasEnemy(id)) return true;
-        }
-        return false;
-    }
-
-    /** The robots have landed: the floor jumps under each of them. Call from poseChanged, so every computer plays it. */
+    /** Play the landing effects on every computer when the warning ends. */
     protected void playLandings() {
+        playNearestSpot(SoundCue.MINION_LAND);
         for (int i = 0; i + 1 < spots.length; i += 2) {
             world.playEffect(EffectType.SHOCKWAVE, spots[i], spots[i + 1], 0f, true);
             world.playEffect(EffectType.BLAST, spots[i], spots[i + 1] + GameWorld.FLIGHT_HEIGHT, 0f);
             MapCamera.shakeAt(spots[i], spots[i + 1], LANDING_SHAKE);
         }
+    }
+
+    /** Simultaneous impacts share one sound, positioned at the closest mark for each listener. */
+    protected void playNearestSpot(SoundCue cue) {
+        int nearest = -1;
+        float closest = Float.MAX_VALUE;
+        for (int i = 0; i + 1 < spots.length; i += 2) {
+            float distance = SoundCue.distanceSquared(spots[i], spots[i + 1]);
+            if (distance < closest) {
+                nearest = i;
+                closest = distance;
+            }
+        }
+        if (nearest >= 0) cue.playAt(spots[nearest], spots[nearest + 1]);
     }
 
     /** A column of light over each landing mark: wide and faint at first, tight and bright as the robot arrives. */
@@ -566,6 +644,7 @@ public abstract class Boss implements RouteWalker {
     }
 
     public void drawAttack(SpriteBatch batch, Texture pixel) {
+        if (warningKind == WARNING_SPOTS) drawLandingColumns(batch, pixel);
     }
 
     /**
@@ -589,9 +668,9 @@ public abstract class Boss implements RouteWalker {
 
     /** Draws the health bar over its head, with a mark at each third where it changes phase. Hidden while it sleeps unhurt. */
     public void drawBar(SpriteBatch batch, Texture pixel) {
-        if (!awake && health >= type.maxHealth) return;
+        if (!awake && health >= getMaxHealth()) return;
         float bottom = Math.round(y) + BODY_HEIGHT + 12f;
-        StatusBar.draw(batch, pixel, x, bottom, BAR_WIDTH, health / type.maxHealth, HEALTH_COLOR);
+        StatusBar.draw(batch, pixel, x, bottom, BAR_WIDTH, health / getMaxHealth(), HEALTH_COLOR);
         float left = Math.round(x) - BAR_WIDTH / 2;
         batch.setColor(PHASE_MARK);
         for (int third = 1; third <= 2; third++) {

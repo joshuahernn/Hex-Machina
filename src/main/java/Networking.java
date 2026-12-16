@@ -21,7 +21,6 @@ public class Networking {
     public static final int UPDATES_PER_SECOND = 20;
     public static final int HOST_PLAYER_ID = 1;
     public static final int MAX_PLAYERS = 3;
-    private static final String HOST = "127.0.0.1";
     private static final int PORT = 54555;
     private static final int MAX_PENDING_MESSAGES = 128;
     // Player positions and attacks are plain JSON. An enemy message carries a complete host snapshot.
@@ -42,10 +41,11 @@ public class Networking {
     private final ArrayDeque<HeroHit> heroHits = new ArrayDeque<>();
     private EnemyWorldState receivedEnemyState;
     private ServerSocket server;
+    private LanDiscovery discovery;
     private int localPlayerId;
     private boolean started;
     private boolean disposed;
-    private volatile String status = "H: Host | J: Join (same computer)";
+    private volatile String status = "H: Host | J: Find game";
 
     public Networking() {
         for (int id = 1; id <= MAX_PLAYERS; id++) {
@@ -58,10 +58,20 @@ public class Networking {
     }
 
     public void connect() {
-        start("Connecting to host...", () -> {
+        start("Looking for a LAN game...", 0, lan -> {
+            String hostAddress = lan.find(PORT);
+            synchronized (this) {
+                if (disposed) return;
+                if (hostAddress == null) {
+                    started = false;
+                    status = "No game found - J: Retry";
+                    return;
+                }
+                status = "Joining game...";
+            }
             SocketHints hints = new SocketHints();
             hints.connectTimeout = 3000;
-            Socket connection = Gdx.net.newClientSocket(Net.Protocol.TCP, HOST, PORT, hints);
+            Socket connection = Gdx.net.newClientSocket(Net.Protocol.TCP, hostAddress, PORT, hints);
             synchronized (this) {
                 if (disposed) {
                     connection.dispose();
@@ -75,14 +85,15 @@ public class Networking {
     }
 
     public void host() {
-        start("Starting host...", () -> {
+        start("Starting host...", PORT, lan -> {
             ServerSocketHints hints = new ServerSocketHints();
             hints.acceptTimeout = 0;
             ServerSocket listener;
             synchronized (this) {
                 if (disposed) return;
-                listener = Gdx.net.newServerSocket(Net.Protocol.TCP, HOST, PORT, hints);
+                listener = Gdx.net.newServerSocket(Net.Protocol.TCP, "0.0.0.0", PORT, hints);
                 server = listener;
+                startThread("lan-discovery", () -> lan.answer(this::hasRoom));
                 localPlayerId = HOST_PLAYER_ID;
                 updateHostStatus();
             }
@@ -90,6 +101,10 @@ public class Networking {
             // Keep listening so someone can join again after a guest leaves.
             while (true) {
                 Socket connection = listener.accept(new SocketHints());
+                if (!lan.isLocalPeer(connection.getRemoteAddress())) {
+                    connection.dispose();
+                    continue;
+                }
                 if (!addGuest(connection)) {
                     try {
                         connection.getOutputStream().write((FULL + "\n").getBytes(StandardCharsets.UTF_8));
@@ -101,6 +116,13 @@ public class Networking {
                 }
             }
         });
+    }
+
+    private synchronized boolean hasRoom() {
+        for (int id = HOST_PLAYER_ID + 1; id <= MAX_PLAYERS; id++) {
+            if (peers[id] == null) return true;
+        }
+        return false;
     }
 
     private synchronized boolean addGuest(Socket connection) {
@@ -122,7 +144,7 @@ public class Networking {
         for (Peer peer : peers) {
             if (peer != null) players++;
         }
-        status = players == 1 ? "Host: waiting for players..." : "Host: " + players + "/" + MAX_PLAYERS + " players";
+        status = players == 1 ? "Hosting - waiting for players" : "Host: " + players + "/" + MAX_PLAYERS + " players";
     }
 
     private synchronized boolean welcome(Peer host, String line) {
@@ -136,7 +158,7 @@ public class Networking {
         int id = Integer.parseInt(line.substring(WELCOME.length()));
         if (!isClient(id)) return false;
         localPlayerId = id;
-        status = "Client: connected to host as P" + id;
+        status = "Joined as P" + id;
         return true;
     }
 
@@ -404,14 +426,22 @@ public class Networking {
         return thread;
     }
 
-    private synchronized void start(String message, Runnable action) {
+    private interface NetworkTask {
+        void run(LanDiscovery lan) throws IOException;
+    }
+
+    private synchronized void start(String message, int discoveryPort, NetworkTask action) {
         if (started || disposed) return;
         started = true;
         status = message;
         startThread("networking", () -> {
-            try {
-                action.run();
-            } catch (RuntimeException error) {
+            try (LanDiscovery lan = new LanDiscovery(discoveryPort)) {
+                synchronized (this) {
+                    if (disposed) return;
+                    discovery = lan;
+                }
+                action.run(lan);
+            } catch (IOException | RuntimeException error) {
                 synchronized (this) {
                     if (disposed) return;
                     closeSockets();
@@ -433,6 +463,10 @@ public class Networking {
     }
 
     private void closeSockets() {
+        if (discovery != null) {
+            discovery.close();
+            discovery = null;
+        }
         if (server != null) {
             server.dispose();
             server = null;

@@ -24,6 +24,7 @@ public class GameScreen extends ScreenAdapter {
     private final Hero[] remoteHeroes = new Hero[Networking.MAX_PLAYERS + 1];
     private int previousPlayerId;
     private String networkStatus;
+    private float statusTime;
     private float sendTimer;
     // the HUD: the panels in the corners, and the console the cheats are typed into (backtick opens it)
     private final HUD hud = new HUD(16);
@@ -84,6 +85,7 @@ public class GameScreen extends ScreenAdapter {
 
         String status = networking.getStatus();
         if (!status.equals(networkStatus)) {
+            statusTime = 5f;
             networkStatus = status;
             Gdx.graphics.setTitle("Hex Machina | " + status);
             Gdx.app.log("Networking", status);
@@ -150,6 +152,14 @@ public class GameScreen extends ScreenAdapter {
         batch.begin();
         statusPanels.draw(batch, player, remoteHeroes, playerId, dungeonExit.getLabel());
         controlsPanel.draw(batch, player);
+        statusTime -= delta;
+        if (statusTime > 0 && !hud.isOpen()) {
+            float width = hud.art.width(networkStatus) + 16;
+            float x = Math.round((hud.getViewWidth() - width) / 2f);
+            float y = hud.getViewHeight() - 25;
+            hud.art.panel(batch, x, y, width, 21);
+            hud.art.text(batch, networkStatus, x + 8, y + 14, HudArt.ACCENT);
+        }
         hud.draw(batch);
         if (dungeonExit.getFade() > 0f) hud.art.box(batch, 0, 0, hud.getViewWidth(), hud.getViewHeight(), dungeonExit.getFadeColor());
         batch.end();

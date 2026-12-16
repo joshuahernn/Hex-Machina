@@ -72,6 +72,7 @@ final class RemotePlayerBuffer {
         result.health = from.health;
         result.hidden = from.hidden;
         result.oneHitKills = from.oneHitKills;
+        result.damageMultiplier = from.damageMultiplier;
 
         if (history.size == 1) {
             return true;

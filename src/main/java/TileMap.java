@@ -78,6 +78,10 @@ public class TileMap {
     private static final float EXIT_LIGHT_TIME = 1.5f; // seconds the exit takes to light up once it opens
     private final Color exitTint = new Color();
 
+    private static final Color CHEST_SPENT = new Color(0.45f, 0.45f, 0.5f, 1f); // an opened chest with no open sprite is drawn dim
+    private boolean[][] chestOpened;
+    private final Texture chestOpenTexture;
+
     /** Draws whatever stands in one row of the map (players, enemies). */
     public interface RowDrawer {
         void drawRow(int row);
@@ -122,6 +126,8 @@ public class TileMap {
         barrelTexture = new Texture(Gdx.files.internal("objects/barrel.png"));
         crateTexture = new Texture(Gdx.files.internal("objects/crate.png"));
         chestTexture = new Texture(Gdx.files.internal("objects/chest_closed.png"));
+        chestOpenTexture = Gdx.files.internal("objects/chest_open.png").exists()
+                ? new Texture(Gdx.files.internal("objects/chest_open.png")) : null;
         torchTexture = new Texture(Gdx.files.internal("objects/torch.png"));
         torchGlowTexture = new Texture(Gdx.files.internal("objects/torch_glow.png"));
         // The light must not reach the top of the wall the torch hangs on, or the floor behind
@@ -165,6 +171,7 @@ public class TileMap {
         gateOpen = new boolean[rows][cols];
         gateSlide = new float[rows][cols];
         revealWanted = new boolean[rows][cols];
+        chestOpened = new boolean[rows][cols];
         for (int i = 0; i < rows; i++) {
             String line = lines.get(i);
             if (line.length() != cols) {
@@ -474,16 +481,25 @@ public class TileMap {
         return wallPieces[sheetRow][sheetColumn];
     }
 
-    private Texture propTexture(char tile) {
+//    private Texture propTexture(char tile) {
+//        switch (tile) {
+//            case BARREL:
+//                return barrelTexture;
+//            case CRATE:
+//                return crateTexture;
+//            case CHEST:
+//                return chestTexture;
+//            default:
+//                return null;
+//        }
+//    }
+
+    private Texture propTexture(char tile, int col, int row) {
         switch (tile) {
-            case BARREL:
-                return barrelTexture;
-            case CRATE:
-                return crateTexture;
-            case CHEST:
-                return chestTexture;
-            default:
-                return null;
+            case BARREL: return barrelTexture;
+            case CRATE: return crateTexture;
+            case CHEST: return chestOpened[row][col] && chestOpenTexture != null ? chestOpenTexture : chestTexture;
+            default: return null;
         }
     }
 
@@ -582,6 +598,61 @@ public class TileMap {
         return (int) Math.floor(cameraEdge / TILE_SIZE);
     }
 
+    public int chestId(int col, int row) {
+        return row * cols + col;
+    }
+
+    /** Opens a closed chest. Returns false if there is none there, or it was already open. */
+    public boolean openChest(int col, int row) {
+        if (col < 0 || col >= cols || row < 0 || row >= rows) return false;
+        if (tiles[row][col] != CHEST || chestOpened[row][col]) return false;
+        chestOpened[row][col] = true;
+        return true;
+    }
+
+    /** The closed chest nearest (x, y) within range of its middle, or null. */
+    public GridPoint2 nearestClosedChest(float x, float y, float range) {
+        GridPoint2 nearest = null;
+        float nearestDistance = range;
+        int reach = (int) Math.ceil(range / TILE_SIZE) + 1;
+        int centerCol = (int) Math.floor(x / TILE_SIZE);
+        int centerRow = rowAt(y);
+        for (int row = Math.max(0, centerRow - reach); row <= Math.min(rows - 1, centerRow + reach); row++) {
+            for (int col = Math.max(0, centerCol - reach); col <= Math.min(cols - 1, centerCol + reach); col++) {
+                if (tiles[row][col] != CHEST || chestOpened[row][col]) continue;
+                float distance = (float) Math.hypot((col + 0.5f) * TILE_SIZE - x, (row + 0.5f) * TILE_SIZE - y);
+                if (distance <= nearestDistance) {
+                    nearest = new GridPoint2(col, row);
+                    nearestDistance = distance;
+                }
+            }
+        }
+        return nearest;
+    }
+
+    /** The ids of every opened chest, for the host's update. */
+    public int[] getOpenedChests() {
+        int count = 0;
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) if (chestOpened[row][col]) count++;
+        }
+        int[] ids = new int[count];
+        int next = 0;
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) if (chestOpened[row][col]) ids[next++] = chestId(col, row);
+        }
+        return ids;
+    }
+
+    /** Marks these chests open, from the host's update. A chest never closes again. */
+    public void setOpenedChests(int[] ids) {
+        for (int id : ids) {
+            int row = id / cols;
+            int col = id % cols;
+            if (row < rows && tiles[row][col] == CHEST) chestOpened[row][col] = true;
+        }
+    }
+
     /**
      * Draws the part of the map the camera can see. Floor first, then each row from the top of
      * the screen down (that rows, walls, and props, then whatever rowDrawer draws for it), then
@@ -638,9 +709,12 @@ public class TileMap {
                     }
                 } else {
                     if (row >= 0 && row < rows && tiles[row][col] == GATE) drawOpenDoor(batch, col, row, x, y - WALL_BASE);
-                    Texture prop = propTexture(tiles[row][col]);
+                    Texture prop = propTexture(tiles[row][col], col, row);
                     if (prop != null) {
+                        boolean spent = tiles[row][col] == CHEST && chestOpened[row][col] && chestOpenTexture == null;
+                        if (spent) batch.setColor(CHEST_SPENT);
                         batch.draw(prop, x, y);
+                        if (spent) batch.setColor(Color.WHITE);
                         // a wall in front of a prop covers it: that wall is drawn next, with a window over the prop
                         if (row >= 1 && row < rows) revealBehind(x + TILE_SIZE / 2f, y, PROP_WINDOW_HEIGHT, PROP_WINDOW_RADIUS);
                     }
@@ -677,5 +751,6 @@ public class TileMap {
         torchGlowTexture.dispose();
         gateTexture.dispose();
         exitTexture.dispose();
+        if (chestOpenTexture != null) chestOpenTexture.dispose();
     }
 }

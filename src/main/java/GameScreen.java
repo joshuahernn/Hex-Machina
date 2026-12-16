@@ -25,6 +25,7 @@ public class GameScreen extends ScreenAdapter {
     private float sendTimer;
     // the HUD: the panels in the corners, and the console the cheats are typed into (backtick opens it)
     private final HUD hud = new HUD(16);
+    private final PowerupPanel powerupPanel = new PowerupPanel(hud);
     private final StatusPanels statusPanels = new StatusPanels(hud, tileMap);
     private final ControlsPanel controlsPanel = new ControlsPanel(hud);
     private final Cheats cheats;
@@ -34,6 +35,9 @@ public class GameScreen extends ScreenAdapter {
         this.game = game;
         player = new Hero(heroClass, tileMap, world, tileMap.getPlayerSpawns().get(0));
         world.addHero(player);
+        world.setLocalHero(player);
+        world.setLootSender(networking::sendLoot);
+        player.setPowerupListener(powerupPanel::announce);
         Pixmap cursorImage = new Pixmap(Gdx.files.internal("ui/crosshair.png"));
         crosshair = Gdx.graphics.newCursor(cursorImage, cursorImage.getWidth() / 2, cursorImage.getHeight() / 2);
         cursorImage.dispose();
@@ -97,6 +101,8 @@ public class GameScreen extends ScreenAdapter {
             }
         }
         updateWeapons(playerId);
+        updateLoot(playerId);
+        powerupPanel.update(delta);
         updateRemoteHero(delta);
         cheats.update();
         world.update(delta);
@@ -137,10 +143,20 @@ public class GameScreen extends ScreenAdapter {
         hud.project(batch);
         batch.begin();
         statusPanels.draw(batch, player, remoteHero, playerId, dungeonExit.getLabel());
+        powerupPanel.draw(batch, player);
         controlsPanel.draw(batch, player);
         hud.draw(batch);
         if (dungeonExit.getFade() > 0f) hud.art.box(batch, 0, 0, hud.getViewWidth(), hud.getViewHeight(), dungeonExit.getFadeColor());
         batch.end();
+    }
+
+    /** The host opens the chests a joined player asked for; a joined player takes the powerups the host gives them. */
+    private void updateLoot(int playerId) {
+        LootMessage message;
+        while ((message = networking.pollLoot()) != null) {
+            if (playerId == Networking.CLIENT_PLAYER_ID) player.applyPowerup(message.powerup);
+            else world.answerLootRequest(message);
+        }
     }
 
     /** The host answers what the joined player asked about floor weapons; the joined player takes what they are given. */

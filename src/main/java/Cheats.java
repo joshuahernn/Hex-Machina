@@ -9,7 +9,7 @@ import java.util.EnumSet;
  * Cheat codes, typed into the HUD console (opened with the backtick key), as in Rebound. Toggle
  * cheats stay on until typed again, for as long as this game lasts.
  *
- * In co-op the host runs the robots, the bosses and the gates, so what changes those happens on
+ * In co-op the host runs the robots, the bosses and the gates, so what changes happens on
  * the host. A joining player's world cheats (clear, killboss, gates, boss N, win) are sent to the
  * host and done there. Their own toggles work on their own computer, and the two that the host's
  * robots have to know about (invis, dmg) ride along in the position updates (PlayerState). Paths
@@ -143,6 +143,23 @@ public class Cheats {
 
             public String help(String[] cmd) {
                 return "switch between the window and fullscreen (same as F11)";
+            }
+        });
+        hud.registerAction("give", new HUDActionCommand() {
+            public String execute(String[] cmd) {
+                for (Powerup powerup : Powerup.values()) {
+                    if (cmd.length > 1 && powerup.name().equalsIgnoreCase(cmd[1])) {
+                        player.applyPowerup(powerup);
+                        return powerup.displayName + " given";
+                    }
+                }
+                StringBuilder names = new StringBuilder();
+                for (Powerup powerup : Powerup.values()) names.append(names.length() == 0 ? "" : ", ").append(powerup.name().toLowerCase());
+                return "usage: give <" + names + ">";
+            }
+
+            public String help(String[] cmd) {
+                return "put a powerup on yourself";
             }
         });
         hud.registerView("Toggles", new HUDViewCommand(HUDViewCommand.Visibility.WHEN_OPEN) {

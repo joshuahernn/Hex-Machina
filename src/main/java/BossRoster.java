@@ -196,6 +196,7 @@ public class BossRoster {
 
     /** A boss has been destroyed: it goes up in a string of blasts and leaves its key on the floor. */
     private void destroyed(Boss boss) {
+        world.dropBossLoot(boss.getX(), boss.getY());
         scatterBlasts(boss.getX(), boss.getY());
         BossState.Key key = new BossState.Key();
         key.x = boss.getX();

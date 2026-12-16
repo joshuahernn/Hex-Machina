@@ -29,6 +29,8 @@ public class Networking {
     private static final String CHEAT_MESSAGE = "cheat "; // a world cheat the joining player typed, for the host to carry out
     private static final int MAX_CHEAT_LENGTH = 64;
     private static final String WEAPON_MESSAGE = "weapon "; // picking up and dropping floor weapons: see WeaponMessage
+    private static final String LOOT_MESSAGE = "loot "; // opening chests, and powerups the host gives a joined player: see LootMessage
+    private final ArrayBlockingQueue<LootMessage> lootMessages = new ArrayBlockingQueue<>(MAX_PENDING_MESSAGES);
 
     private Socket socket;
     private ServerSocket server;
@@ -161,6 +163,10 @@ public class Networking {
                     receiveWeapon(connection, json.fromJson(WeaponMessage.class, message.substring(WEAPON_MESSAGE.length())));
                     continue;
                 }
+                if (message.startsWith(LOOT_MESSAGE)) {
+                    receiveLoot(connection, json.fromJson(LootMessage.class, message.substring(LOOT_MESSAGE.length())));
+                    continue;
+                }
                 if (message.startsWith(HERO_HIT_MESSAGE)) {
                     if (playerId == CLIENT_PLAYER_ID) {
                         HeroHit hit = json.fromJson(HeroHit.class, message.substring(HERO_HIT_MESSAGE.length()));
@@ -205,6 +211,11 @@ public class Networking {
                     continue;
                 }
                 if (received.attack != null && !validAttack(received)) {
+                    continue;
+                }
+
+                if (!Float.isFinite(received.damageMultiplier) || received.damageMultiplier < 1f
+                        || received.damageMultiplier > PowerStats.MAX_DAMAGE_MULTIPLIER + 0.001f) {
                     continue;
                 }
 
@@ -420,6 +431,19 @@ public class Networking {
         thread.start();
     }
 
+    public synchronized void sendLoot(LootMessage message) {
+        if (localPlayerId != 0) queueReliableMessage(LOOT_MESSAGE + hostWriter.toJson(message));
+    }
+
+    private synchronized void receiveLoot(Socket connection, LootMessage message) {
+        if (socket != connection || message == null || !message.isValid() || !message.isFor(localPlayerId)) return;
+        if (!lootMessages.offer(message)) disconnected(connection);
+    }
+
+    public synchronized LootMessage pollLoot() {
+        return lootMessages.poll();
+    }
+
     public String getStatus() {
         return status;
     }
@@ -456,6 +480,7 @@ public class Networking {
         weaponMessages.clear();
         remoteHistory.clear();
         localPlayerId = 0;
+        lootMessages.clear();
 
         if (writerThread != null) {
             writerThread.interrupt();

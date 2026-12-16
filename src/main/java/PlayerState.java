@@ -17,5 +17,7 @@ public class PlayerState {
     // cheats the host's robots have to know about (see Cheats)
     public boolean hidden;
     public boolean oneHitKills;
+    public float damageMultiplier = 1f;
+
 }
 

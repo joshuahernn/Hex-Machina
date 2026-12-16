@@ -1,6 +1,6 @@
 import com.badlogic.gdx.math.MathUtils;
 
-/** Shared by the eight-frame hero and robot walk sheets. */
+/** Robot sprite smoothing and shared step timing for players and robots. */
 final class WalkCycle {
     private static final float FRAMES_PER_SECOND = 16f;
     private static final float FADE_SECONDS = 0.08f;

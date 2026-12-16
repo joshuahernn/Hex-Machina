@@ -223,6 +223,7 @@ public class GameScreen extends ScreenAdapter {
             other.playRemoteAttack(attack);
         }
         other.applyNetworkState(remote);
+        other.updateMotion(delta);
     }
 
     private void removeRemoteHero(int id) {

@@ -145,6 +145,23 @@ public class Cheats {
                 return "switch between the window and fullscreen (same as F11)";
             }
         });
+        hud.registerAction("give", new HUDActionCommand() {
+            public String execute(String[] cmd) {
+                for (Powerup powerup : Powerup.values()) {
+                    if (cmd.length > 1 && powerup.name().equalsIgnoreCase(cmd[1])) {
+                        player.applyPowerup(powerup);
+                        return powerup.displayName + " given";
+                    }
+                }
+                StringBuilder names = new StringBuilder();
+                for (Powerup powerup : Powerup.values()) names.append(names.length() == 0 ? "" : ", ").append(powerup.name().toLowerCase());
+                return "usage: give <" + names + ">";
+            }
+
+            public String help(String[] cmd) {
+                return "put a powerup on yourself";
+            }
+        });
         hud.registerView("Toggles", new HUDViewCommand(HUDViewCommand.Visibility.WHEN_OPEN) {
             public String execute(boolean consoleIsOpen) {
                 return names(EnumSet.allOf(Cheat.class));

@@ -9,6 +9,8 @@ public class EnemyWorldState {
     public BossState.Key[] keys = {};
     public FloorWeapon[] weapons = {};
     public int gatesOpen; // how many of the map's gates are open, counting from the bottom of the map
+    public FloorPowerup[] powerups = {};
+    public int[] chests = {};
 
     public static class Robot {
         public int id; // Original spawn tile, flattened using the map width.
@@ -55,7 +57,23 @@ public class EnemyWorldState {
             if (weapon == null || weapon.weapon == null || !Float.isFinite(weapon.x) || !Float.isFinite(weapon.y)
                     || !Float.isFinite(weapon.rotation)) return false;
         }
+
+        if (powerups == null || chests == null) return false;
+        for (FloorPowerup pickup : powerups) {
+            if (pickup == null || pickup.powerup == null || !Float.isFinite(pickup.x) || !Float.isFinite(pickup.y)) return false;
+        }
+
+        for (int chest : chests) {
+            if (chest < 0) return false;
+        }
+
         return true;
+    }
+
+    public static class FloorPowerup {
+        public int id;
+        public Powerup powerup;
+        public float x, y;
     }
 
     private static boolean nonnegative(float value) {

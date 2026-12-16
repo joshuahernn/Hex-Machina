@@ -74,6 +74,11 @@ final class RemotePlayerBuffer {
         result.respawns = from.respawns;
         result.hidden = from.hidden;
         result.oneHitKills = from.oneHitKills;
+        result.damageMultiplier = from.damageMultiplier;
+        result.damageStacks = from.damageStacks;
+        result.speedStacks = from.speedStacks;
+        result.hasteStacks = from.hasteStacks;
+        result.shield = from.shield;
 
         if (history.size == 1) {
             return true;

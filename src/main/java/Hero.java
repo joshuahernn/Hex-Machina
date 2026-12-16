@@ -59,6 +59,8 @@ public class Hero {
     // cheats (see Cheats)
     private static final float FAST_SPEED_FACTOR = 2f; // speed: how much faster the hero moves
     private static final float ONE_HIT_DAMAGE = 1000000f; // dmg: enough to destroy anything in one blow
+    private static final float MEDKIT_HEAL = 40f; // powerups (see Powerup)
+    private static final float CHEST_RANGE = 40f; // how close, to a chest's middle, E opens it
 
     // attacking
     private static final float HEAVY_CHARGE_TIME = 0.6f; // Seconds left click must be held for a heavy attack.
@@ -311,6 +313,8 @@ public class Hero {
     private boolean noCooldown;
     private boolean oneHitKills;
     private boolean noclip;
+    private final PowerStats powers = new PowerStats();
+    private Consumer<Powerup> powerupListener;
 
     public Hero(HeroClass heroClass, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
         this(heroClass, tileMap, world, spawnTile, Input.Keys.W, Input.Keys.S, Input.Keys.A, Input.Keys.D);
@@ -512,8 +516,8 @@ public class Hero {
     /** A light attack's damage: the weapon's, with the class bonus if it is the favored type, or a punch. */
     public float getAttackDamage() {
         if (oneHitKills) return ONE_HIT_DAMAGE;
-        if (weapon == null) return PUNCH_DAMAGE;
-        return weapon.damage * (hasFavoredWeapon() ? FAVORED_DAMAGE_BONUS : 1f);
+        float base = weapon == null ? PUNCH_DAMAGE : weapon.damage * (hasFavoredWeapon() ? FAVORED_DAMAGE_BONUS : 1f);
+        return base * powers.damageMultiplier();
     }
 
     /** Movement speed in map pixels per second right now. */
@@ -523,6 +527,7 @@ public class Hero {
         if (blocking) speed *= BLOCK_SPEED_FACTOR;
         if (charging && chargeTime >= CHARGE_SHOWN_AFTER) speed *= CHARGE_SPEED_FACTOR;
         if (fast) speed *= FAST_SPEED_FACTOR;
+        speed *= powers.speedMultiplier();
         return speed;
     }
 
@@ -573,6 +578,33 @@ public class Hero {
         if (newWeapon == null) return;
         if (newWeapon.type == WeaponType.MELEE) SoundCue.BLADE_EQUIP.play();
         else SoundCue.PICK_UP_GEAR.play();
+    }
+
+    /** E: a weapon on the floor if one is close, otherwise a chest. */
+    private void interact() {
+        float feetY = y + HITBOX_HEIGHT / 2f;
+        if (world.hasWeaponNear(x, feetY, PICKUP_RANGE)) pickUpWeapon();
+        else world.openNearestChest(x, feetY, CHEST_RANGE);
+    }
+
+    /** Whether taking this would do anything (a medkit does nothing at full health). */
+    public boolean canUse(Powerup powerup) {
+        return powerup == Powerup.MEDKIT ? health < MAX_HEALTH : powers.canUse(powerup);
+    }
+
+    public void applyPowerup(Powerup powerup) {
+        if (powerup == Powerup.MEDKIT) health = Math.min(MAX_HEALTH, health + MEDKIT_HEAL);
+        else powers.apply(powerup);
+        world.playEffect(EffectType.READY_CYAN, x, y + AIM_HEIGHT, 0f);
+        if (powerupListener != null) powerupListener.accept(powerup);
+    }
+
+    public PowerStats getPowers() {
+        return powers;
+    }
+
+    public void setPowerupListener(Consumer<Powerup> listener) {
+        powerupListener = listener;
     }
 
     /** Seconds the current swing lasts, wind-up to recovery. */
@@ -754,6 +786,7 @@ public class Hero {
     }
 
     public void update(float deltaSeconds, OrthographicCamera camera) {
+        powers.update(deltaSeconds);
         // Being shoved by a hit: on top of the hero's own movement, and stopped by walls.
         if (knockbackX != 0f || knockbackY != 0f) {
             if (!blockedAt(x + knockbackX * deltaSeconds, y)) x += knockbackX * deltaSeconds;
@@ -764,7 +797,7 @@ public class Hero {
             if (Math.abs(knockbackX) < 1f && Math.abs(knockbackY) < 1f) knockbackX = knockbackY = 0f;
         }
         if (!controlsLocked && Gdx.input.isKeyJustPressed(Input.Keys.Q)) dropWeapon();
-        if (!controlsLocked && Gdx.input.isKeyJustPressed(Input.Keys.E)) pickUpWeapon();
+        if (!controlsLocked && Gdx.input.isKeyJustPressed(Input.Keys.E)) interact();
 
         // The hero always faces the mouse. The mouse is in window pixels; the camera turns that into a spot on the map.
         camera.unproject(mouse.set(Gdx.input.getX(), Gdx.input.getY(), 0));
@@ -888,10 +921,11 @@ public class Hero {
             world.playEffect(EffectType.SPARK_STEEL, x, y + AIM_HEIGHT, hit.direction + 180f);
             return;
         }
-        if (!invulnerable) health -= hit.damage;
+        if (!invulnerable) health -= powers.absorb(hit.damage);
         world.playEffect(EffectType.PUNCH_LIGHT, x, y + AIM_HEIGHT, 0f);
         if (health <= 0f) {
             health = MAX_HEALTH;
+            powers.reset();
             respawns++;
             moveToSpawn();
             if (isLocalPlayer()) SoundCue.RESPAWN.play();
@@ -960,7 +994,7 @@ public class Hero {
     }
 
     private void advanceAttacks(float deltaSeconds, boolean localPlayer) {
-        cooldown = noCooldown ? 0f : Math.max(0f, cooldown - deltaSeconds);
+        cooldown = noCooldown ? 0f : Math.max(0f, cooldown - deltaSeconds * powers.attackRateMultiplier());
         lungeTimer = Math.max(0f, lungeTimer - deltaSeconds);
         punchTimer = Math.max(0f, punchTimer - deltaSeconds);
         if (swingTime >= 0f) {
@@ -1063,6 +1097,11 @@ public class Hero {
         state.respawns = respawns;
         state.hidden = hidden;
         state.oneHitKills = oneHitKills;
+        state.damageMultiplier = powers.damageMultiplier();
+        state.damageStacks = powers.getDamageStacks();
+        state.speedStacks = powers.getSpeedStacks();
+        state.hasteStacks = powers.getHasteStacks();
+        state.shield = powers.getShield();
         return state;
     }
 
@@ -1089,6 +1128,7 @@ public class Hero {
         respawns = state.respawns;
         hidden = state.hidden;
         oneHitKills = state.oneHitKills;
+        powers.applyRemoteState(state);
     }
 
     public void draw(SpriteBatch batch) {

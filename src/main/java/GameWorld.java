@@ -172,6 +172,24 @@ public class GameWorld {
     private static final float EFFECT_WINDOW_MAX = 30f; // or more than this
     private static final float EFFECT_MAKER_RANGE = 48f; // An effect this close to a hero counts as that hero's.
 
+    private static final float PICKUP_RADIUS = 16f; // walk this close to a powerup to take it
+    private static final int PICKUP_HEIGHT = 14; // how high above the floor an icon floats
+    private static final float PICKUP_BOB = 2f;
+    private static final float PICKUP_BOB_RATE = 4f;
+    private static final int ICON_ROW = 2;
+    // where loot lands round a chest or a dead boss, from its middle: the first free spot is used
+    private static final float[][] LOOT_SPOTS = {{0, -26}, {-22, -22}, {22, -22}, {0, 26}, {-30, 0}, {30, 0}};
+    private static final float LOOT_CLEARANCE = 8f;
+    private static final float LOOT_SPACING = 14f;
+    private static final Color ICON_OUTLINE = new Color(0x12131fff);
+    private static final Color ICON_SHADOW = new Color(0f, 0f, 0f, 0.35f);
+    private static final Color ICON_SHINE = new Color(1f, 1f, 1f, 0.55f);
+
+    private final ArrayList<EnemyWorldState.FloorPowerup> pickups = new ArrayList<>();
+    private int nextPickupId;
+    private Consumer<LootMessage> lootSender = message -> {};
+    private float clock;
+
     private final TileMap tileMap;
     private final EnumMap<EffectType, Texture> effectTextures = new EnumMap<>(EffectType.class);
     private final EnumMap<EffectType, TextureRegion[]> effectFrames = new EnumMap<>(EffectType.class);
@@ -226,13 +244,6 @@ public class GameWorld {
             groundTextures.put(weapon, new Texture(Gdx.files.internal(weapon.groundFile)));
         }
 
-        // temporary, until chests give weapons: one of each weapon on the floor beside the start
-        GridPoint2 spawn = tileMap.getPlayerSpawns().get(0);
-        int placed = 0;
-        for (int col = spawn.x + 2; placed < Weapon.values().length && col < tileMap.getCols(); col += 2) {
-            if (tileMap.isSolid(col, spawn.y)) continue;
-            dropWeapon(Weapon.values()[placed++], (col + 0.5f) * TileMap.TILE_SIZE, (spawn.y + 0.5f) * TileMap.TILE_SIZE, 0f);
-        }
     }
 
     /**
@@ -331,7 +342,11 @@ public class GameWorld {
         // Shots from the previous encounter must not hit anyone in the new one.
         projectiles.clear();
         // The host's list arrives with its first update. When the host is gone, what it last sent stays.
-        if (enabled) droppedWeapons.clear();
+        if (enabled) {
+            droppedWeapons.clear();
+            pickups.clear();
+            tileMap.beginChestSync();
+        }
     }
 
     public EnemyWorldState captureEnemyState() {
@@ -370,6 +385,9 @@ public class GameWorld {
             weapon.rotation = dropped.rotation;
             state.weapons[i] = weapon;
         }
+
+        state.powerups = pickups.toArray(new EnemyWorldState.FloorPowerup[0]);
+        state.chests = tileMap.getOpenedChests();
         return state;
     }
 
@@ -378,6 +396,9 @@ public class GameWorld {
         int cols = tileMap.getCols();
         for (EnemyWorldState.Robot robot : state.robots) {
             if (robot.id >= cols * tileMap.getRows()) return;
+        }
+        for (int chest : state.chests) {
+            if (chest >= cols * tileMap.getRows()) return;
         }
         detectionZone.clear();
         liveRobotIds.clear();
@@ -408,6 +429,13 @@ public class GameWorld {
             droppedWeapons.add(new DroppedWeapon(weapon.id, weapon.weapon, weapon.x, weapon.y, weapon.rotation));
             nextWeaponId = Math.max(nextWeaponId, weapon.id + 1);
         }
+
+        pickups.clear();
+        for (EnemyWorldState.FloorPowerup pickup : state.powerups) {
+            pickups.add(pickup);
+            nextPickupId = Math.max(nextPickupId, pickup.id + 1);
+        }
+        tileMap.setOpenedChests(state.chests);
     }
 
     /** Fires a robot's shot from the floor spot (x, y) toward `rotation` degrees. It hits heroes, not robots. */
@@ -499,6 +527,9 @@ public class GameWorld {
             playEffect(EffectType.BLAST, enemy.getX(), enemy.getY() + Enemy.CHEST_HEIGHT, 0f);
             return true;
         }
+        // Only surviving hits roll for a powerup.
+        LootTable.Drop drop = LootTable.robot(enemy.type);
+        if (drop != null) dropPowerup(drop.powerup, enemy.getX(), enemy.getY());
         ai.stagger();
         Hero nearest = nearestSeenHero(enemy.getX(), enemy.getY());
         if (nearest != null) ai.alertAt(nearest.getX(), nearest.getY());
@@ -592,10 +623,7 @@ public class GameWorld {
                 nearestDistance = distance;
             }
         }
-        if (nearest == null) {
-            tileMap.openChestNear(x, y);
-            return null;
-        }
+        if (nearest == null) return null;
         if (replicaState != null) {
             weaponRequests.accept(WeaponMessage.take(nearest.id));
             return null;
@@ -638,12 +666,16 @@ public class GameWorld {
 
     /** Call once a frame, before the heroes update. */
     public void update(float deltaSeconds) {
+        clock += deltaSeconds;
         if (replicaState == null) {
             scaleToParty();
             bosses.update(deltaSeconds, heroes, meleeHits);
         }
         resolveMelee();
-        if (replicaState == null) updateEnemies(deltaSeconds);
+        if (replicaState == null) {
+            updateEnemies(deltaSeconds);
+            collectPickups();
+        }
         for (int i = 0; i < getEnemyCount(); i++) visibleEnemy(i).animate(deltaSeconds);
         bosses.updateEffects(deltaSeconds);
         updateEffectsAndProjectiles(deltaSeconds);
@@ -669,6 +701,7 @@ public class GameWorld {
             for (EnemyWorldState.Shot shot : replicaState.shots) revealShot(shot.sprite, shot.x, shot.y, shot.height, shot.rotation, shot.flown);
         }
         for (DroppedWeapon dropped : droppedWeapons) tileMap.revealBehind(dropped.x, dropped.y, 0f, DROP_WINDOW);
+        for (EnemyWorldState.FloorPowerup pickup : pickups) tileMap.revealBehind(pickup.x, pickup.y, 0f, DROP_WINDOW);
         // a slash, a burst or an impact: a window as big as the effect is drawn, within reason
         for (Effect effect : effects) {
             float size = Math.max(effect.type.frameWidth, effect.type.frameHeight) * effect.type.scale;
@@ -851,6 +884,9 @@ public class GameWorld {
                     width / 2f, height / 2f, width, height, 1f, 1f, dropped.rotation,
                     0, 0, texture.getWidth(), texture.getHeight(), false, false);
         }
+        for (EnemyWorldState.FloorPowerup pickup : pickups) {
+            if (TileMap.rowAt(pickup.y) == row) drawPickup(batch, pickup);
+        }
         drawRowFlying(batch, row, true);
         // A boss stands over what lies on the floor of its row.
         bosses.drawRowBosses(batch, row);
@@ -901,6 +937,126 @@ public class GameWorld {
             if (effect.behindHeroes != behindHeroes || effectRow(effect) != row) continue;
             drawFrame(batch, effect.type, effect.time, effect.x, effect.y, effect.rotation, effect.mirrored);
         }
+    }
+
+    public void setLootSender(Consumer<LootMessage> sender) {
+        lootSender = sender;
+    }
+
+    /** Puts a powerup on the floor. Only the host does: everyone else sees it in the host's update. */
+    public void dropPowerup(Powerup powerup, float x, float y) {
+        if (replicaState != null) return;
+        EnemyWorldState.FloorPowerup pickup = new EnemyWorldState.FloorPowerup();
+        pickup.id = nextPickupId++;
+        pickup.powerup = powerup;
+        pickup.x = x;
+        pickup.y = y;
+        pickups.add(pickup);
+    }
+
+    /** A boss has fallen at (x, y): its loot lands round it. */
+    public void dropBossLoot(float x, float y) {
+        if (replicaState == null) dropLoot(LootTable.boss(), x, y);
+    }
+
+    /** E near a closed chest. The host opens it; a joined player asks the host. */
+    public void openNearestChest(float x, float y, float range) {
+        GridPoint2 chest = tileMap.nearestClosedChest(x, y, range);
+        if (chest == null) return;
+        if (replicaState != null) {
+            lootSender.accept(LootMessage.open(tileMap.chestId(chest.x, chest.y)));
+            return;
+        }
+        openChest(chest);
+    }
+
+    /** On the host: carries out a joined player's request to open a chest. */
+    public void answerLootRequest(LootMessage request) {
+        if (replicaState != null || request.kind != LootMessage.Kind.OPEN) return;
+        int cols = tileMap.getCols();
+        if (request.id < 0 || request.id >= cols * tileMap.getRows()) return;
+        openChest(new GridPoint2(request.id % cols, request.id / cols));
+    }
+
+    private void openChest(GridPoint2 chest) {
+        if (!tileMap.openChest(chest.x, chest.y)) return;
+        float x = (chest.x + 0.5f) * TileMap.TILE_SIZE;
+        float y = (chest.y + 0.5f) * TileMap.TILE_SIZE;
+        playEffect(EffectType.READY_EMBER, x, y + FLIGHT_HEIGHT, 0f);
+        dropLoot(LootTable.chest(chest.y / (float) tileMap.getRows()), x, y);
+    }
+
+    private void dropLoot(ArrayList<LootTable.Drop> drops, float x, float y) {
+        for (int i = 0; i < drops.size(); i++) {
+            LootTable.Drop drop = drops.get(i);
+            float[] spot = lootSpot(x, y, i);
+            if (drop.weapon != null) dropWeapon(drop.weapon, spot[0], spot[1], 0f);
+            else dropPowerup(drop.powerup, spot[0], spot[1]);
+        }
+    }
+
+    private float[] lootSpot(float x, float y, int first) {
+        for (int i = 0; i < LOOT_SPOTS.length; i++) {
+            float[] offset = LOOT_SPOTS[(first + i) % LOOT_SPOTS.length];
+            float spotX = x + offset[0];
+            float spotY = y + offset[1];
+            if (!tileMap.overlapsSolid(spotX, spotY, LOOT_CLEARANCE, LOOT_CLEARANCE) && !hasLootNear(spotX, spotY)) {
+                return new float[] {spotX, spotY};
+            }
+        }
+        return new float[] {x, y};
+    }
+
+    private boolean hasLootNear(float x, float y) {
+        if (hasWeaponNear(x, y, LOOT_SPACING)) return true;
+        for (EnemyWorldState.FloorPowerup pickup : pickups) {
+            if (Math.hypot(pickup.x - x, pickup.y - y) < LOOT_SPACING) return true;
+        }
+        return false;
+    }
+
+    /** The host awards each pickup once. A remote hero's listener sends it to that player. */
+    private void collectPickups() {
+        for (Iterator<EnemyWorldState.FloorPowerup> it = pickups.iterator(); it.hasNext(); ) {
+            EnemyWorldState.FloorPowerup pickup = it.next();
+            for (Hero hero : heroes) {
+                if (Math.hypot(hero.getX() - pickup.x, hero.getY() - pickup.y) > PICKUP_RADIUS || !hero.canUse(pickup.powerup)) continue;
+                hero.applyPowerup(pickup.powerup);
+                it.remove();
+                break;
+            }
+        }
+    }
+
+    private void drawPickup(SpriteBatch batch, EnemyWorldState.FloorPowerup pickup) {
+        Powerup powerup = pickup.powerup;
+        int[] rows = powerup.shape.rows;
+        int centerX = Math.round(pickup.x);
+        int floorY = Math.round(pickup.y);
+        int bottom = floorY + PICKUP_HEIGHT + Math.round(PICKUP_BOB * MathUtils.sin(clock * PICKUP_BOB_RATE + pickup.id));
+        int top = bottom + rows.length * ICON_ROW;
+        batch.setColor(ICON_SHADOW);
+        batch.draw(pixelTexture, centerX - 4, floorY - 1, 8, 2);
+        // the outline first, a pixel wider than each row and capped top and bottom, then the fill on top
+        batch.setColor(ICON_OUTLINE);
+        for (int i = 0; i < rows.length; i++) {
+            batch.draw(pixelTexture, centerX - rows[i] / 2 - 1, top - (i + 1) * ICON_ROW, rows[i] + 2, ICON_ROW);
+        }
+        batch.draw(pixelTexture, centerX - rows[0] / 2, top, rows[0], 1);
+        batch.draw(pixelTexture, centerX - rows[rows.length - 1] / 2, bottom - 1, rows[rows.length - 1], 1);
+        batch.setColor(powerup.color);
+        for (int i = 0; i < rows.length; i++) {
+            batch.draw(pixelTexture, centerX - rows[i] / 2, top - (i + 1) * ICON_ROW, rows[i], ICON_ROW);
+        }
+        if (powerup.shape == Powerup.Shape.CROSS) {
+            batch.setColor(Color.WHITE);
+            batch.draw(pixelTexture, centerX - 3, top - 3 * ICON_ROW, 6, ICON_ROW);
+            batch.draw(pixelTexture, centerX - 1, top - 4 * ICON_ROW, 2, 3 * ICON_ROW);
+        } else {
+            batch.setColor(ICON_SHINE);
+            batch.draw(pixelTexture, centerX - rows[1] / 2 + 1, top - 2 * ICON_ROW, 1, ICON_ROW);
+        }
+        batch.setColor(Color.WHITE);
     }
 
     public void dispose() {

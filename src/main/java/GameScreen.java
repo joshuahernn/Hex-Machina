@@ -24,9 +24,11 @@ public class GameScreen extends ScreenAdapter {
     private final Hero[] remoteHeroes = new Hero[Networking.MAX_PLAYERS + 1];
     private int previousPlayerId;
     private String networkStatus;
+    private float statusTime;
     private float sendTimer;
     // the HUD: the panels in the corners, and the console the cheats are typed into (backtick opens it)
     private final HUD hud = new HUD(16);
+    private final PowerupPanel powerupPanel = new PowerupPanel(hud);
     private final StatusPanels statusPanels = new StatusPanels(hud, tileMap);
     private final ControlsPanel controlsPanel = new ControlsPanel(hud);
     private final Cheats cheats;
@@ -43,7 +45,9 @@ public class GameScreen extends ScreenAdapter {
         json.setOutputType(JsonWriter.OutputType.json);
         json.setUsePrototypes(false);
         player.setAttackListener(this::sendAttack);
+        player.setPowerupListener(powerupPanel::announce);
         world.setWeaponRequests(networking::sendWeapon);
+        world.setLootSender(networking::sendLoot);
         cheats = new Cheats(hud, world, tileMap, player, networking);
         dungeonExit = new DungeonExit(tileMap, world.getBosses());
     }
@@ -90,6 +94,7 @@ public class GameScreen extends ScreenAdapter {
 
         String status = networking.getStatus();
         if (!status.equals(networkStatus)) {
+            statusTime = 5f;
             networkStatus = status;
             Gdx.graphics.setTitle("Hex Machina | " + status);
             Gdx.app.log("Networking", status);
@@ -116,8 +121,10 @@ public class GameScreen extends ScreenAdapter {
         for (int id = 1; id <= Networking.MAX_PLAYERS; id++) {
             if (id == playerId) continue;
             updateWeapons(id);
+            updateLoot(id);
             updateRemoteHero(id, delta);
         }
+        powerupPanel.update(delta);
         cheats.update();
         world.update(delta);
         player.update(delta, mapCamera.camera);
@@ -157,10 +164,27 @@ public class GameScreen extends ScreenAdapter {
         hud.project(batch);
         batch.begin();
         statusPanels.draw(batch, player, remoteHeroes, playerId, dungeonExit.getLabel());
+        powerupPanel.draw(batch, player);
         controlsPanel.draw(batch, player);
+        statusTime -= delta;
+        if (statusTime > 0 && !hud.isOpen()) {
+            float width = hud.art.width(networkStatus) + 16;
+            float x = Math.round((hud.getViewWidth() - width) / 2f);
+            float y = hud.getViewHeight() - 25;
+            hud.art.panel(batch, x, y, width, 21);
+            hud.art.text(batch, networkStatus, x + 8, y + 14, HudArt.ACCENT);
+        }
         hud.draw(batch);
         if (dungeonExit.getFade() > 0f) hud.art.box(batch, 0, 0, hud.getViewWidth(), hud.getViewHeight(), dungeonExit.getFadeColor());
         batch.end();
+    }
+
+    private void updateLoot(int senderId) {
+        LootMessage message;
+        while ((message = networking.pollLoot(senderId)) != null) {
+            if (message.kind == LootMessage.Kind.GIVE) player.applyPowerup(message.powerup);
+            else world.answerLootRequest(message);
+        }
     }
 
     // Only the guest who requested a pickup should receive it.
@@ -188,6 +212,7 @@ public class GameScreen extends ScreenAdapter {
             int spawnIndex = id <= tileMap.getPlayerSpawns().size() ? id - 1 : 0;
             other = new Hero(remote.heroClass, tileMap, world, tileMap.getPlayerSpawns().get(spawnIndex));
             other.setHitListener(hit -> networking.sendHeroHit(id, hit));
+            other.setPowerupListener(powerup -> networking.sendLoot(id, LootMessage.give(powerup)));
             world.addHero(other);
             remoteHeroes[id] = other;
         }

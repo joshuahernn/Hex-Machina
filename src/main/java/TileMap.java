@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.FloatArray;
+import com.badlogic.gdx.utils.IntSet;
 
 import java.util.ArrayList;
 
@@ -34,6 +35,8 @@ public class TileMap {
     public static final char TORCH_WALL = 'T';
     public static final char FLOOR = '.';
     public static final char PLAYER_SPAWN = 'P';
+    public static final char ARENA = 'A'; // Entering this floor saves the room as a checkpoint.
+    public static final char RESPAWN = 'R'; // Arena spawn slots in player order, left to right.
     public static final char BARREL = 'B';
     public static final char CRATE = 'K';
     public static final char CHEST = 'C';
@@ -74,13 +77,10 @@ public class TileMap {
     private static final float PROP_SIDE_GAP = 6f;
     private static final float CHEST_SIDE_GAP = 5f; // a chest is a little wider than a barrel or crate
     private static final float PROP_FRONT_GAP = 2f;
+    private static final Color CHEST_SPENT = new Color(0.45f, 0.45f, 0.5f, 1f);
     private static final Color EXIT_SEALED = new Color(0.3f, 0.32f, 0.38f, 1f); // the exit's light is out until the last boss falls
     private static final float EXIT_LIGHT_TIME = 1.5f; // seconds the exit takes to light up once it opens
     private final Color exitTint = new Color();
-
-    private static final Color CHEST_SPENT = new Color(0.45f, 0.45f, 0.5f, 1f); // an opened chest with no open sprite is drawn dim
-    private boolean[][] chestOpened;
-    private final Texture chestOpenTexture;
 
     /** Draws whatever stands in one row of the map (players, enemies). */
     public interface RowDrawer {
@@ -91,6 +91,8 @@ public class TileMap {
     private int cols;
     private int rows;
     private final ArrayList<GridPoint2> playerSpawns = new ArrayList<>();
+    private final ArrayList<ArrayList<GridPoint2>> checkpointSpawns = new ArrayList<>();
+    private int[][] checkpoints;
     private final ArrayList<GridPoint2> enemySpawns = new ArrayList<>();
     private final ArrayList<GridPoint2> bossSpawns = new ArrayList<>();
     // left tile of each two-tile-wide gate, in the order the party reaches them (bottom of the map first)
@@ -109,6 +111,10 @@ public class TileMap {
     private final Texture barrelTexture;
     private final Texture crateTexture;
     private final Texture chestTexture;
+    private final Texture openChestTexture;
+    private final ArrayList<GridPoint2> chests = new ArrayList<>();
+    private final IntSet openedChests = new IntSet();
+    private boolean hasChestSnapshot;
     private final Texture torchTexture;
     private final Texture torchGlowTexture;
     private final Texture gateTexture;
@@ -126,7 +132,7 @@ public class TileMap {
         barrelTexture = new Texture(Gdx.files.internal("objects/barrel.png"));
         crateTexture = new Texture(Gdx.files.internal("objects/crate.png"));
         chestTexture = new Texture(Gdx.files.internal("objects/chest_closed.png"));
-        chestOpenTexture = Gdx.files.internal("objects/chest_open.png").exists()
+        openChestTexture = Gdx.files.internal("objects/chest_open.png").exists()
                 ? new Texture(Gdx.files.internal("objects/chest_open.png")) : null;
         torchTexture = new Texture(Gdx.files.internal("objects/torch.png"));
         torchGlowTexture = new Texture(Gdx.files.internal("objects/torch_glow.png"));
@@ -168,10 +174,10 @@ public class TileMap {
         rows = lines.size();
         cols = lines.get(0).length();
         tiles = new char[rows][cols];
+        checkpoints = new int[rows][cols];
         gateOpen = new boolean[rows][cols];
         gateSlide = new float[rows][cols];
         revealWanted = new boolean[rows][cols];
-        chestOpened = new boolean[rows][cols];
         for (int i = 0; i < rows; i++) {
             String line = lines.get(i);
             if (line.length() != cols) {
@@ -184,6 +190,8 @@ public class TileMap {
                     case WALL:
                     case TORCH_WALL:
                     case FLOOR:
+                    case ARENA:
+                    case RESPAWN:
                     case BARREL:
                     case CRATE:
                     case CHEST:
@@ -197,7 +205,7 @@ public class TileMap {
                         break;
                     case BOSS_SPAWN:
                         bossSpawns.add(new GridPoint2(col, row));
-                        tiles[row][col] = FLOOR;
+                        tiles[row][col] = ARENA;
                         break;
                     case PLAYER_SPAWN:
                         playerSpawns.add(new GridPoint2(col, row));
@@ -211,9 +219,18 @@ public class TileMap {
         if (playerSpawns.isEmpty()) {
             throw new IllegalArgumentException(mapFile + ": missing player spawn '" + PLAYER_SPAWN + "'");
         }
+        // The bottom-up scan reaches each arena before its gate. Zero means no checkpoint.
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
                 char tile = tiles[row][col];
+                if (tile == CHEST) chests.add(new GridPoint2(col, row));
+                if (tile == ARENA || tile == RESPAWN) {
+                    int stage = gates.size();
+                    while (checkpointSpawns.size() <= stage) checkpointSpawns.add(new ArrayList<>());
+                    if (tile == RESPAWN) checkpointSpawns.get(stage).add(new GridPoint2(col, row));
+                    checkpoints[row][col] = stage + 1;
+                    tiles[row][col] = FLOOR;
+                }
                 if ((tile == TORCH_WALL || tile == GATE || tile == EXIT) && isWall(col, row - 1)) {
                     throw new IllegalArgumentException(mapFile + ": '" + tile + "' on line " + (rows - row)
                             + ", column " + (col + 1) + " needs floor below it, because it is drawn on a wall face");
@@ -246,6 +263,20 @@ public class TileMap {
 
     public ArrayList<GridPoint2> getPlayerSpawns() {
         return playerSpawns;
+    }
+
+    public int checkpointAt(float x, float y) {
+        int col = (int) Math.floor(x / TILE_SIZE);
+        int row = rowAt(y);
+        if (col < 0 || col >= cols || row < 0 || row >= rows) return 0;
+        return checkpoints[row][col];
+    }
+
+    public GridPoint2 checkpointSpawn(int checkpoint, int playerIndex) {
+        if (checkpoint < 1 || checkpoint > checkpointSpawns.size()) return null;
+        ArrayList<GridPoint2> spawns = checkpointSpawns.get(checkpoint - 1);
+        if (spawns.isEmpty()) return null;
+        return spawns.get(playerIndex % spawns.size());
     }
 
     public ArrayList<GridPoint2> getEnemySpawns() {
@@ -290,6 +321,8 @@ public class TileMap {
      * Unlocks both tiles of the gate.
      */
     public void openGate(GridPoint2 gate) {
+        if (isGateUnlocked(gate)) return;
+        SoundCue.STONE_GATE.playAt((gate.x + 1f) * TILE_SIZE, (gate.y + 0.5f) * TILE_SIZE);
         gateOpen[gate.y][gate.x] = true;
         if (isDoorTile(GATE, gate.x + 1, gate.y)) gateOpen[gate.y][gate.x + 1] = true;
     }
@@ -481,25 +514,71 @@ public class TileMap {
         return wallPieces[sheetRow][sheetColumn];
     }
 
-//    private Texture propTexture(char tile) {
-//        switch (tile) {
-//            case BARREL:
-//                return barrelTexture;
-//            case CRATE:
-//                return crateTexture;
-//            case CHEST:
-//                return chestTexture;
-//            default:
-//                return null;
-//        }
-//    }
+    public int chestId(int col, int row) {
+        return row * cols + col;
+    }
 
-    private Texture propTexture(char tile, int col, int row) {
-        switch (tile) {
-            case BARREL: return barrelTexture;
-            case CRATE: return crateTexture;
-            case CHEST: return chestOpened[row][col] && chestOpenTexture != null ? chestOpenTexture : chestTexture;
-            default: return null;
+    /** Only the first opening of a chest grants loot. */
+    public boolean openChest(int col, int row) {
+        return openChest(col, row, true);
+    }
+
+    private boolean openChest(int col, int row, boolean playSound) {
+        if (col < 0 || col >= cols || row < 0 || row >= rows) return false;
+        if (tiles[row][col] != CHEST || !openedChests.add(chestId(col, row))) return false;
+        if (playSound) SoundCue.CHEST_LID.playAt((col + 0.5f) * TILE_SIZE, (row + 0.5f) * TILE_SIZE);
+        return true;
+    }
+
+    /** The closed chest nearest (x, y) within range of its middle, or null. */
+    public GridPoint2 nearestClosedChest(float x, float y, float range) {
+        GridPoint2 nearest = null;
+        float nearestDistance = range;
+        for (GridPoint2 chest : chests) {
+            if (openedChests.contains(chestId(chest.x, chest.y))) continue;
+            float distance = (float) Math.hypot((chest.x + 0.5f) * TILE_SIZE - x, (chest.y + 0.5f) * TILE_SIZE - y);
+            if (distance <= nearestDistance) {
+                nearest = chest;
+                nearestDistance = distance;
+            }
+        }
+        return nearest == null ? null : new GridPoint2(nearest);
+    }
+
+    /** The ids of every opened chest, for the host's update. */
+    public int[] getOpenedChests() {
+        int[] ids = new int[openedChests.size];
+        int next = 0;
+        for (GridPoint2 chest : chests) {
+            int id = chestId(chest.x, chest.y);
+            if (openedChests.contains(id)) ids[next++] = id;
+        }
+        return ids;
+    }
+
+    /** Joining a game replaces solo chest progress and skips sounds for earlier openings. */
+    public void beginChestSync() {
+        openedChests.clear();
+        hasChestSnapshot = false;
+    }
+
+    public void setOpenedChests(int[] ids) {
+        for (int id : ids) {
+            openChest(id % cols, id / cols, hasChestSnapshot);
+        }
+        hasChestSnapshot = true;
+    }
+
+    private Texture propTexture(int col, int row) {
+        switch (tiles[row][col]) {
+            case BARREL:
+                return barrelTexture;
+            case CRATE:
+                return crateTexture;
+            case CHEST:
+                return openChestTexture != null && openedChests.contains(chestId(col, row)) ? openChestTexture : chestTexture;
+            default:
+                return null;
         }
     }
 
@@ -598,61 +677,6 @@ public class TileMap {
         return (int) Math.floor(cameraEdge / TILE_SIZE);
     }
 
-    public int chestId(int col, int row) {
-        return row * cols + col;
-    }
-
-    /** Opens a closed chest. Returns false if there is none there, or it was already open. */
-    public boolean openChest(int col, int row) {
-        if (col < 0 || col >= cols || row < 0 || row >= rows) return false;
-        if (tiles[row][col] != CHEST || chestOpened[row][col]) return false;
-        chestOpened[row][col] = true;
-        return true;
-    }
-
-    /** The closed chest nearest (x, y) within range of its middle, or null. */
-    public GridPoint2 nearestClosedChest(float x, float y, float range) {
-        GridPoint2 nearest = null;
-        float nearestDistance = range;
-        int reach = (int) Math.ceil(range / TILE_SIZE) + 1;
-        int centerCol = (int) Math.floor(x / TILE_SIZE);
-        int centerRow = rowAt(y);
-        for (int row = Math.max(0, centerRow - reach); row <= Math.min(rows - 1, centerRow + reach); row++) {
-            for (int col = Math.max(0, centerCol - reach); col <= Math.min(cols - 1, centerCol + reach); col++) {
-                if (tiles[row][col] != CHEST || chestOpened[row][col]) continue;
-                float distance = (float) Math.hypot((col + 0.5f) * TILE_SIZE - x, (row + 0.5f) * TILE_SIZE - y);
-                if (distance <= nearestDistance) {
-                    nearest = new GridPoint2(col, row);
-                    nearestDistance = distance;
-                }
-            }
-        }
-        return nearest;
-    }
-
-    /** The ids of every opened chest, for the host's update. */
-    public int[] getOpenedChests() {
-        int count = 0;
-        for (int row = 0; row < rows; row++) {
-            for (int col = 0; col < cols; col++) if (chestOpened[row][col]) count++;
-        }
-        int[] ids = new int[count];
-        int next = 0;
-        for (int row = 0; row < rows; row++) {
-            for (int col = 0; col < cols; col++) if (chestOpened[row][col]) ids[next++] = chestId(col, row);
-        }
-        return ids;
-    }
-
-    /** Marks these chests open, from the host's update. A chest never closes again. */
-    public void setOpenedChests(int[] ids) {
-        for (int id : ids) {
-            int row = id / cols;
-            int col = id % cols;
-            if (row < rows && tiles[row][col] == CHEST) chestOpened[row][col] = true;
-        }
-    }
-
     /**
      * Draws the part of the map the camera can see. Floor first, then each row from the top of
      * the screen down (that rows, walls, and props, then whatever rowDrawer draws for it), then
@@ -709,9 +733,9 @@ public class TileMap {
                     }
                 } else {
                     if (row >= 0 && row < rows && tiles[row][col] == GATE) drawOpenDoor(batch, col, row, x, y - WALL_BASE);
-                    Texture prop = propTexture(tiles[row][col], col, row);
+                    Texture prop = propTexture(col, row);
                     if (prop != null) {
-                        boolean spent = tiles[row][col] == CHEST && chestOpened[row][col] && chestOpenTexture == null;
+                        boolean spent = openChestTexture == null && prop == chestTexture && openedChests.contains(chestId(col, row));
                         if (spent) batch.setColor(CHEST_SPENT);
                         batch.draw(prop, x, y);
                         if (spent) batch.setColor(Color.WHITE);
@@ -729,14 +753,18 @@ public class TileMap {
 
         windows.clear(); // each window lasts one draw. Whatever is still behind a wall reports itself again
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        float nearestTorch = Float.MAX_VALUE;
         for (int row = Math.max(0, rowMin - 2); row <= Math.min(rows - 1, rowMax + 2); row++) {
             for (int col = Math.max(0, colMin - 3); col <= Math.min(cols - 1, colMax + 3); col++) {
                 if (tiles[row][col] != TORCH_WALL) continue;
+                nearestTorch = Math.min(nearestTorch, SoundCue.distanceSquared(
+                        (col + 0.5f) * TILE_SIZE, row * TILE_SIZE + TORCH_GLOW_Y));
                 batch.draw(torchGlow,
                         col * TILE_SIZE + TILE_SIZE / 2f - torchGlow.getRegionWidth() / 2f,
                         row * TILE_SIZE + TORCH_GLOW_Y - torchGlowTexture.getHeight() / 2f);
             }
         }
+        SoundCue.updateTorches(nearestTorch, Gdx.graphics.getDeltaTime());
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
     }
 
@@ -747,10 +775,10 @@ public class TileMap {
         barrelTexture.dispose();
         crateTexture.dispose();
         chestTexture.dispose();
+        if (openChestTexture != null) openChestTexture.dispose();
         torchTexture.dispose();
         torchGlowTexture.dispose();
         gateTexture.dispose();
         exitTexture.dispose();
-        if (chestOpenTexture != null) chestOpenTexture.dispose();
     }
 }

@@ -3,8 +3,8 @@
  * damage until it is gone, and a potion lasts POTION_TIME seconds. All of it is lost when the
  * hero dies (Hero.applyHit), as the design doc says.
  *
- * Only the damage multiplier matters to the other computer: the host works out a joined
- * player's damage, so it rides along in PlayerState and arrives through setRemoteDamage.
+ * The host needs a guest's damage multiplier for combat, and their stacks and shield
+ * to leave pickups on the floor when the guest is already at the limit.
  */
 public class PowerStats {
     public static final int MAX_STACKS = 5;
@@ -84,6 +84,7 @@ public class PowerStats {
     public void reset() {
         damageStacks = speedStacks = hasteStacks = 0;
         shield = rageTime = swiftTime = 0f;
+        remoteDamage = -1f;
     }
 
     public float damageMultiplier() {
@@ -100,8 +101,20 @@ public class PowerStats {
         return 1f + hasteStacks * HASTE_PER_STACK;
     }
 
-    public void setRemoteDamage(float multiplier) {
-        remoteDamage = multiplier;
+    public static boolean isValid(PlayerState state) {
+        return state.damageMultiplier >= 1f && state.damageMultiplier <= MAX_DAMAGE_MULTIPLIER + 0.001f
+                && state.damageStacks >= 0 && state.damageStacks <= MAX_STACKS
+                && state.speedStacks >= 0 && state.speedStacks <= MAX_STACKS
+                && state.hasteStacks >= 0 && state.hasteStacks <= MAX_STACKS
+                && state.shield >= 0f && state.shield <= MAX_SHIELD;
+    }
+
+    public void applyRemoteState(PlayerState state) {
+        remoteDamage = state.damageMultiplier;
+        damageStacks = state.damageStacks;
+        speedStacks = state.speedStacks;
+        hasteStacks = state.hasteStacks;
+        shield = state.shield;
     }
 
     public int getDamageStacks() { return damageStacks; }

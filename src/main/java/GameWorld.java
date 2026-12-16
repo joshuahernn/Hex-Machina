@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.IntMap;
+import com.badlogic.gdx.utils.IntSet;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -125,12 +126,14 @@ public class GameWorld {
         public final float y;
         public final float radius;
         public final float damage;
+        public final SoundCue impact;
 
-        MeleeHit(float x, float y, float radius, float damage) {
+        MeleeHit(float x, float y, float radius, float damage, SoundCue impact) {
             this.x = x;
             this.y = y;
             this.radius = radius;
             this.damage = damage;
+            this.impact = impact;
         }
     }
 
@@ -139,9 +142,9 @@ public class GameWorld {
     private static final float PROJECTILE_STEP = 4f; // Flight is checked against walls every this many pixels.
     private static final float MIN_LEVEL_DISTANCE = 32f; // A shot never comes down to flight height more sharply than over this far.
     private static final float SHOT_HEAD_ROOM = 5f; // This much of a shot behind its middle always shows: the back of its head.
-    private static final int SOLO = 1;
-    // The share of the map's enemy spawns that get a robot, for a party of 1, 2 and 3 heroes.
-    private static final float[] SPAWN_SHARE = {0.5f, 2f / 3f, 1f};
+    // Of every six map spawns, use three solo, one more in a duo and the last two in a trio.
+    private static final int[] SPAWN_TIER = {3, 1, 2, 1, 3, 1};
+    private static final float JOIN_SAFE_RADIUS = 4f * TileMap.TILE_SIZE;
     private static final Color PATH_COLOR = new Color(0xff5a4a48); // the paths cheat: a tint on each tile of a route
     private static final int PATH_INSET = 2; // left clear at each edge of a tinted tile, so the tiles can be counted
     private static final float ENEMY_SPACING = 14f; // Robots closer together than this ease apart,
@@ -184,8 +187,7 @@ public class GameWorld {
 
     private final ArrayList<EnemyWorldState.FloorPowerup> pickups = new ArrayList<>();
     private int nextPickupId;
-    private Consumer<LootMessage> lootSender = message -> {}; // a joined player's chest requests, and the host's gifts
-    private Hero localHero;
+    private Consumer<LootMessage> lootSender = message -> {};
     private float clock;
 
     private final TileMap tileMap;
@@ -201,26 +203,24 @@ public class GameWorld {
     private final EnumMap<EnemyType, Enemy.Art> enemyArt = new EnumMap<>(EnemyType.class);
     private final ArrayList<EnemyAI> enemies = new ArrayList<>();
     private final IntMap<Enemy> replicaRobots = new IntMap<>();
+    private final IntSet liveRobotIds = new IntSet();
     private EnemyWorldState replicaState; // null while this world runs its own robots
     private final ArrayList<Hero> heroes = new ArrayList<>();
     private final ArrayList<Hero> seenHeroes = new ArrayList<>(); // the heroes robots can see: all but the invisible (the invis cheat)
     private final Texture pixelTexture; // one white pixel, stretched and tinted to draw the bars
     private final DetectionZone detectionZone;
     private final BossRoster bosses;
-    private final int partySize;
+    private PartyDifficulty difficulty;
 
     /** A world for a hero playing alone. */
     public GameWorld(TileMap tileMap) {
-        this(tileMap, SOLO);
+        this(tileMap, 1);
     }
 
-    /**
-     * partySize is how many heroes are playing, 1 to 3. The level is stocked with robots for
-     * 3; a smaller party meets fewer of them. Nothing passes the real number in yet...
-     */
+    /** A party can start together or grow as heroes join. */
     public GameWorld(TileMap tileMap, int partySize) {
         this.tileMap = tileMap;
-        this.partySize = MathUtils.clamp(partySize, 1, SPAWN_SHARE.length);
+        difficulty = PartyDifficulty.forSize(partySize);
         detectionZone = new DetectionZone(tileMap);
         Pixmap whitePixel = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         whitePixel.setColor(1f, 1f, 1f, 1f);
@@ -228,7 +228,7 @@ public class GameWorld {
         pixelTexture = new Texture(whitePixel);
         whitePixel.dispose();
         for (EnemyType type : EnemyType.values()) enemyArt.put(type, new Enemy.Art(type));
-        spawnEnemies();
+        spawnEnemies(0);
         bosses = new BossRoster(tileMap, this);
         for (EffectType type : EffectType.values()) {
             Texture texture = new Texture(Gdx.files.internal(type.file));
@@ -251,26 +251,32 @@ public class GameWorld {
      * The entity kind is fixed by where the spawn is, so a level is the same every run.
      * Mostly lancers near the start, with more gunners and casters further into the map.
      */
-    private void spawnEnemies() {
-        // A smaller party uses only a share of the spawns, taken evenly from across the whole map.
-        float share = SPAWN_SHARE[partySize - 1];
+    private void spawnEnemies(int previousSize) {
         int index = 0;
         for (GridPoint2 spawn : tileMap.getEnemySpawns()) {
-            boolean used = (int) ((index + 1) * share) > (int) (index * share);
-            index++;
-            if (!used) continue;
+            int tier = SPAWN_TIER[index++ % SPAWN_TIER.length];
+            if (tier <= previousSize || tier > difficulty.players) continue;
+            if (previousSize > 0) {
+                // Never drop reinforcements on a hero or reuse a live summon's ID.
+                float x = (spawn.x + 0.5f) * TileMap.TILE_SIZE;
+                float y = (spawn.y + 0.5f) * TileMap.TILE_SIZE;
+                Hero nearest = nearestHero(x, y);
+                if (nearest != null && Math.hypot(nearest.getX() - x, nearest.getY() - y) < JOIN_SAFE_RADIUS) continue;
+                if (hasEnemy(spawn.y * tileMap.getCols() + spawn.x)) continue;
+            }
             float progress = spawn.y / (float) tileMap.getRows(); // 0 at the bottom of the map, where the party starts
             int roll = Math.floorMod(spawn.x * 31 + spawn.y * 17, ROLL_SIDES);
             int lancers = Math.round(MathUtils.lerp(EARLY_LANCERS, LATE_LANCERS, progress));
             int gunners = Math.round(MathUtils.lerp(EARLY_GUNNERS, LATE_GUNNERS, progress));
             EnemyType type = roll < lancers ? EnemyType.LANCER : roll < lancers + gunners ? EnemyType.GUNNER : EnemyType.CASTER;
-            enemies.add(new EnemyAI(new Enemy(type, enemyArt.get(type), tileMap, spawn), tileMap, this));
+            Enemy enemy = new Enemy(type, enemyArt.get(type), tileMap, spawn, difficulty);
+            enemies.add(new EnemyAI(enemy, tileMap, this));
         }
     }
 
     public int spawnEnemy(EnemyType type, GridPoint2 tile) {
         if (tileMap.isSolid(tile.x, tile.y)) return -1;
-        Enemy enemy = new Enemy(type, enemyArt.get(type), tileMap, tile);
+        Enemy enemy = new Enemy(type, enemyArt.get(type), tileMap, tile, difficulty);
         if (hasEnemy(enemy.getId())) return -1;
         EnemyAI ai = new EnemyAI(enemy, tileMap, this);
         enemies.add(ai);
@@ -294,6 +300,20 @@ public class GameWorld {
 
     public void removeHero(Hero hero) {
         heroes.remove(hero);
+    }
+
+    public PartyDifficulty getDifficulty() {
+        return replicaState == null ? difficulty : PartyDifficulty.forSize(replicaState.partySize);
+    }
+
+    /** Count the full roster once per frame. Leaving or rejoining a slot never lowers or stacks the tier. */
+    private void scaleToParty() {
+        if (heroes.size() <= difficulty.players) return;
+        PartyDifficulty previous = difficulty;
+        difficulty = PartyDifficulty.forSize(heroes.size());
+        for (EnemyAI ai : enemies) ai.getEnemy().scaleTo(difficulty);
+        bosses.scaleHealth(previous, difficulty);
+        spawnEnemies(previous.players);
     }
 
     /** The level's bosses and the keys they drop. */
@@ -325,12 +345,14 @@ public class GameWorld {
         if (enabled) {
             droppedWeapons.clear();
             pickups.clear();
+            tileMap.beginChestSync();
         }
     }
 
     public EnemyWorldState captureEnemyState() {
         if (replicaState != null) return replicaState;
         EnemyWorldState state = new EnemyWorldState();
+        state.partySize = difficulty.players;
         state.robots = new EnemyWorldState.Robot[enemies.size()];
         for (int i = 0; i < enemies.size(); i++) {
             EnemyAI ai = enemies.get(i);
@@ -379,17 +401,27 @@ public class GameWorld {
             if (chest >= cols * tileMap.getRows()) return;
         }
         detectionZone.clear();
+        liveRobotIds.clear();
         for (EnemyWorldState.Robot robot : state.robots) {
+            liveRobotIds.add(robot.id);
             Enemy enemy = replicaRobots.get(robot.id);
             if (enemy == null || enemy.type != robot.type) {
                 GridPoint2 spawn = new GridPoint2(robot.id % cols, robot.id / cols);
-                enemy = new Enemy(robot.type, enemyArt.get(robot.type), tileMap, spawn);
+                enemy = new Enemy(robot.type, enemyArt.get(robot.type), tileMap, spawn, PartyDifficulty.forSize(state.partySize));
                 replicaRobots.put(robot.id, enemy);
+            } else if (state.partySize != replicaState.partySize) {
+                enemy.scaleTo(PartyDifficulty.forSize(state.partySize));
             }
             enemy.applySnapshot(robot);
             if (robot.zoneShown) detectionZone.add(robot.x, robot.y, robot.lookAngle, robot.noticing);
         }
         // Only IDs in this update are drawn or hit. A missing robot has died on the host.
+        for (EnemyWorldState.Robot previous : replicaState.robots) {
+            if (!liveRobotIds.contains(previous.id)) {
+                replicaRobots.remove(previous.id);
+                SoundCue.ROBOT_DEFEAT.playAt(previous.x, previous.y);
+            }
+        }
         replicaState = state;
         bosses.apply(state);
         droppedWeapons.clear();
@@ -451,6 +483,7 @@ public class GameWorld {
         if (replicaState != null) return 0;
         int destroyed = enemies.size();
         for (EnemyAI ai : enemies) {
+            SoundCue.ROBOT_DEFEAT.playAt(ai.getEnemy().getX(), ai.getEnemy().getY());
             playEffect(EffectType.BLAST, ai.getEnemy().getX(), ai.getEnemy().getY() + Enemy.CHEST_HEIGHT, 0f);
         }
         enemies.clear();
@@ -490,9 +523,11 @@ public class GameWorld {
     private boolean damageEnemy(EnemyAI ai, float damage, float fromX, float fromY) {
         Enemy enemy = ai.getEnemy();
         if (enemy.takeDamage(damage, fromX, fromY)) {
+            SoundCue.ROBOT_DEFEAT.playAt(enemy.getX(), enemy.getY());
             playEffect(EffectType.BLAST, enemy.getX(), enemy.getY() + Enemy.CHEST_HEIGHT, 0f);
             return true;
         }
+        // Only surviving hits roll for a powerup.
         LootTable.Drop drop = LootTable.robot(enemy.type);
         if (drop != null) dropPowerup(drop.powerup, enemy.getX(), enemy.getY());
         ai.stagger();
@@ -620,8 +655,8 @@ public class GameWorld {
     }
 
     /** Records where a melee blow landed this frame. */
-    public void addMeleeHit(float x, float y, float radius, float damage) {
-        if (replicaState == null) meleeHits.add(new MeleeHit(x, y, radius, damage));
+    public void addMeleeHit(float x, float y, float radius, float damage, SoundCue impact) {
+        meleeHits.add(new MeleeHit(x, y, radius, damage, impact));
     }
 
     /** The melee blows that landed since the last update. */
@@ -633,9 +668,15 @@ public class GameWorld {
     public void update(float deltaSeconds) {
         clock += deltaSeconds;
         if (replicaState == null) {
+            scaleToParty();
+            bosses.update(deltaSeconds, heroes, meleeHits);
+        }
+        resolveMelee();
+        if (replicaState == null) {
             updateEnemies(deltaSeconds);
             collectPickups();
         }
+        for (int i = 0; i < getEnemyCount(); i++) visibleEnemy(i).animate(deltaSeconds);
         bosses.updateEffects(deltaSeconds);
         updateEffectsAndProjectiles(deltaSeconds);
         revealWalls();
@@ -673,24 +714,29 @@ public class GameWorld {
         }
     }
 
-    private void updateEnemies(float deltaSeconds) {
-        bosses.update(deltaSeconds, heroes, meleeHits);
-        // The blows the heroes struck last frame land on the robots now.
+    // Guests check visible contact for sound only. The host still settles all damage.
+    private void resolveMelee() {
         for (MeleeHit hit : meleeHits) {
-            for (Iterator<EnemyAI> it = enemies.iterator(); it.hasNext(); ) {
-                EnemyAI ai = it.next();
-                if (Math.hypot(ai.getEnemy().getX() - hit.x, ai.getEnemy().getY() - hit.y) > Enemy.HIT_RADIUS + hit.radius) continue;
-                // A blow comes from whoever struck it: the hero nearest to where it landed.
-                Hero striker = nearestHero(hit.x, hit.y);
-                float fromX = striker == null ? hit.x : striker.getX();
-                float fromY = striker == null ? hit.y : striker.getY();
+            Hero striker = nearestHero(hit.x, hit.y);
+            float fromX = striker == null ? hit.x : striker.getX();
+            float fromY = striker == null ? hit.y : striker.getY();
+            if (replicaState != null && bosses.touchesBoss(hit, striker)) hit.impact.playAt(hit.x, hit.y);
+            for (int i = 0; i < getEnemyCount(); i++) {
+                Enemy enemy = visibleEnemy(i);
+                if (Math.hypot(enemy.getX() - hit.x, enemy.getY() - hit.y) > Enemy.HIT_RADIUS + hit.radius) continue;
                 // A blade does not reach through a wall: nothing on the far side of one is hit.
-                if (!tileMap.hasClearLine(fromX, fromY, ai.getEnemy().getX(), ai.getEnemy().getY())) continue;
-                if (damageEnemy(ai, hit.damage, fromX, fromY)) it.remove();
+                if (!tileMap.hasClearLine(fromX, fromY, enemy.getX(), enemy.getY())) continue;
+                hit.impact.playAt(hit.x, hit.y);
+                if (replicaState == null && damageEnemy(enemies.get(i), hit.damage, fromX, fromY)) {
+                    enemies.remove(i);
+                    i--;
+                }
             }
         }
         meleeHits.clear();
+    }
 
+    private void updateEnemies(float deltaSeconds) {
         detectionZone.clear();
         seenHeroes.clear();
         for (Hero hero : heroes) {
@@ -741,9 +787,14 @@ public class GameWorld {
                 float nextX = projectile.x + projectile.velocityX / speed * step;
                 float nextY = projectile.y + projectile.velocityY / speed * step;
                 if (tileMap.stopsShot(nextX, nextY, FLIGHT_HEIGHT)) {
+                    if (projectile.sprite.isArrow()) SoundCue.ARROW_IMPACT.playAt(nextX, nextY);
                     stopped = true;
                 } else {
                     boolean hit = hitTarget(projectile, nextX, nextY + projectile.height());
+                    if (hit && !projectile.hostile) {
+                        SoundCue impact = projectile.sprite.isArrow() ? SoundCue.ARROW_IMPACT : SoundCue.HIT_ON_METAL;
+                        impact.playAt(nextX, nextY);
+                    }
                     projectile.x = nextX;
                     projectile.y = nextY;
                     projectile.distanceLeft -= step;
@@ -892,11 +943,6 @@ public class GameWorld {
         lootSender = sender;
     }
 
-    /** The hero this computer plays. The host hands the other hero's powerups over the network instead. */
-    public void setLocalHero(Hero hero) {
-        localHero = hero;
-    }
-
     /** Puts a powerup on the floor. Only the host does: everyone else sees it in the host's update. */
     public void dropPowerup(Powerup powerup, float x, float y) {
         if (replicaState != null) return;
@@ -969,14 +1015,13 @@ public class GameWorld {
         return false;
     }
 
-    /** On the host: a hero standing on a powerup takes it. The other player's hero is told over the network. */
+    /** The host awards each pickup once. A remote hero's listener sends it to that player. */
     private void collectPickups() {
         for (Iterator<EnemyWorldState.FloorPowerup> it = pickups.iterator(); it.hasNext(); ) {
             EnemyWorldState.FloorPowerup pickup = it.next();
             for (Hero hero : heroes) {
                 if (Math.hypot(hero.getX() - pickup.x, hero.getY() - pickup.y) > PICKUP_RADIUS || !hero.canUse(pickup.powerup)) continue;
-                if (hero == localHero || localHero == null) hero.applyPowerup(pickup.powerup);
-                else lootSender.accept(LootMessage.give(pickup.powerup));
+                hero.applyPowerup(pickup.powerup);
                 it.remove();
                 break;
             }

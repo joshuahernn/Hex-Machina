@@ -44,7 +44,7 @@ public final class LootTable {
         return drops;
     }
 
-    /** What a destroyed robot leaves, or null for nothing. */
+    /** What a robot drops after a surviving hit, or null for nothing. */
     public static Drop robot(EnemyType type) {
         float chance = switch (type) {
             case GUNNER -> GUNNER_DROP_CHANCE;

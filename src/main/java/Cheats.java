@@ -9,7 +9,7 @@ import java.util.EnumSet;
  * Cheat codes, typed into the HUD console (opened with the backtick key), as in Rebound. Toggle
  * cheats stay on until typed again, for as long as this game lasts.
  *
- * In co-op the host runs the robots, the bosses and the gates, so what changes happens on
+ * In co-op the host runs the robots, the bosses and the gates, so what changes those happens on
  * the host. A joining player's world cheats (clear, killboss, gates, boss N, win) are sent to the
  * host and done there. Their own toggles work on their own computer, and the two that the host's
  * robots have to know about (invis, dmg) ride along in the position updates (PlayerState). Paths
@@ -180,7 +180,7 @@ public class Cheats {
     }
 
     private boolean isJoiner() {
-        return networking.getLocalPlayerId() == Networking.CLIENT_PLAYER_ID;
+        return Networking.isClient(networking.getLocalPlayerId());
     }
 
     private String send(String[] cmd) {
@@ -222,9 +222,11 @@ public class Cheats {
      */
     public void update() {
         if (networking.getLocalPlayerId() != Networking.HOST_PLAYER_ID) return;
-        String line;
-        while ((line = networking.pollCheat()) != null) {
-            hud.print("P" + Networking.CLIENT_PLAYER_ID + ": " + line + " - " + runForJoiner(line.split(" ")));
+        for (int id = Networking.HOST_PLAYER_ID + 1; id <= Networking.MAX_PLAYERS; id++) {
+            String line;
+            while ((line = networking.pollCheat(id)) != null) {
+                hud.print("P" + id + ": " + line + " - " + runForJoiner(line.split(" ")));
+            }
         }
     }
 

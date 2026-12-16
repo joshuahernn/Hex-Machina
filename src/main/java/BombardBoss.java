@@ -15,7 +15,7 @@ import java.util.ArrayList;
  *  - Volley: rockets come down on marked spots, one under each hero and more scattered round
  *    them.
  *  - Beam: a beam sweeps across the arena. Walls stop it.
- *  - From the second phase it calls in a pair of lancers, and another pair once those are gone.
+ *  - After the opening attack it calls in lancers, replacing losses between attacks.
  *    Each comes down a column of light onto a marked tile and lands hard. They make
  *    hiding from the beam a little harder.
  *  - during the third phase the beam sweeps there and straight back again.
@@ -67,10 +67,6 @@ public class BombardBoss extends Boss {
     private static final float[] LENS_Y = {34.5f, 45.7f, 55.7f, 58.5f, 52.5f, 41.3f, 31.3f, 28.5f};
     private static final float BEAM_END_HEIGHT = 16f; // And how high above the floor its far end is drawn.
 
-    private static final float SUMMON_TIME = 1.6f; // Seconds from the call to the robots landing.
-    private static final float SUMMON_COOLDOWN = 10f; // Seconds after a pair of robots is destroyed before it calls another.
-    private static final int MINIONS = 2;
-
     private static final Color BEAM_GLOW = new Color(1f, 0.2f, 0.15f, 0.35f);
     private static final Color BEAM_BODY_COLOR = new Color(1f, 0.45f, 0.35f, 0.85f);
     private static final Color BEAM_CORE = new Color(1f, 0.95f, 0.9f, 1f);
@@ -87,8 +83,7 @@ public class BombardBoss extends Boss {
     private float beamStart; // the angle a sweep starts at,
     private float beamTurn; // and how far it turns: negative is clockwise
     private int sweepsLeft;
-    private float summonCooldown;
-    private final ArrayList<Integer> minions = new ArrayList<>(); // the ids of the robots it last called in
+    private boolean hasAttacked;
     private final ArrayList<Hero> alreadyHit = new ArrayList<>();
 
     public BombardBoss(int id, Art art, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
@@ -104,17 +99,33 @@ public class BombardBoss extends Boss {
     protected void calmDown() {
         state = State.REPOSITION;
         pause = 0f;
+        hasAttacked = false;
     }
 
     @Override
     protected void poseChanged(int before, int after) {
-        if (before == POSE_VOLLEY_FIRE && after == NO_POSE) {
-            // the volley has come down: a blast on every spot
+        if (before == POSE_VOLLEY_BRACE) SoundCue.BOMBARD_LOCK.stop();
+        if (before == POSE_VOLLEY_FIRE) SoundCue.BOMBARD_LAUNCH.stop();
+        if (before == POSE_BEAM_CHARGE) SoundCue.BOMBARD_CHARGE.stop();
+        if (before == POSE_BEAM_FIRE) SoundCue.BOMBARD_SWEEP.stop();
+        if (before == POSE_SUMMON) SoundCue.BOMBARD_SUMMON.stop();
+        if (after == POSE_VOLLEY_BRACE && spots.length > 0) {
+            playWindup(SoundCue.BOMBARD_LOCK);
+        } else if (after == POSE_VOLLEY_FIRE && spots.length > 0) {
+            SoundCue.BOMBARD_LAUNCH.playAt(x, y);
+        } else if (before == POSE_VOLLEY_FIRE && after == NO_POSE) {
+            playNearestSpot(SoundCue.BOMBARD_VOLLEY);
             for (int i = 0; i + 1 < spots.length; i += 2) {
                 world.playEffect(EffectType.BLAST, spots[i], spots[i + 1] + GameWorld.FLIGHT_HEIGHT / 2f, 0f);
                 MapCamera.shakeAt(spots[i], spots[i + 1], VOLLEY_SHAKE);
             }
+        } else if (after == POSE_BEAM_CHARGE) {
+            if (before == POSE_BEAM_FIRE) SoundCue.BOMBARD_TURN.playAt(x, y);
+            else playWindup(SoundCue.BOMBARD_CHARGE);
+        } else if (after == POSE_BEAM_FIRE) {
+            SoundCue.BOMBARD_SWEEP.playAt(x, y);
         } else if (after == POSE_SUMMON) {
+            playWindup(SoundCue.BOMBARD_SUMMON);
             world.playEffect(EffectType.READY_RED, x, y + BODY_HEIGHT, 0f);
         } else if (before == POSE_SUMMON && after == NO_POSE) {
             playLandings();
@@ -122,10 +133,20 @@ public class BombardBoss extends Boss {
     }
 
     @Override
+    void playDefeat() {
+        SoundCue.BOMBARD_LOCK.stop();
+        SoundCue.BOMBARD_LAUNCH.stop();
+        SoundCue.BOMBARD_CHARGE.stop();
+        SoundCue.BOMBARD_SWEEP.stop();
+        SoundCue.BOMBARD_SUMMON.stop();
+        SoundCue.BOMBARD_DEFEAT.playAt(x, y);
+    }
+
+    @Override
     protected void think(float deltaSeconds, Hero target, ArrayList<Hero> heroes) {
-        timer += deltaSeconds;
-        pause = Math.max(0f, pause - deltaSeconds);
-        if (!minionsAlive()) summonCooldown = Math.max(0f, summonCooldown - deltaSeconds);
+        float attackDelta = deltaSeconds * PartyDifficulty.ATTACK_SPEED;
+        if (state != State.BEAM) timer += attackDelta;
+        pause = Math.max(0f, pause - attackDelta);
         switch (state) {
             case REPOSITION:
                 reposition(deltaSeconds, target, heroes);
@@ -134,10 +155,15 @@ public class BombardBoss extends Boss {
                 volley(heroes);
                 break;
             case BEAM:
-                beam(target, heroes);
+                // Check the angles between frames so a fast sweep can't skip a hero.
+                int steps = Math.max(1, MathUtils.ceil(attackDelta * 60f));
+                for (int i = 0; i < steps && state == State.BEAM; i++) {
+                    timer += attackDelta / steps;
+                    beam(target, heroes);
+                }
                 break;
             case SUMMON:
-                summon();
+                if (updateSummon(timer, POSE_SUMMON)) backToRepositioning();
                 break;
         }
     }
@@ -150,6 +176,7 @@ public class BombardBoss extends Boss {
     }
 
     private void backToRepositioning() {
+        hasAttacked = true;
         enter(State.REPOSITION);
         setPose(NO_POSE);
         warningKind = WARNING_NONE;
@@ -163,8 +190,8 @@ public class BombardBoss extends Boss {
         if (target == null) return;
         boolean inView = tileMap.hasClearLine(x, y, target.getX(), target.getY());
         if (pause <= 0f) {
-            if (getPhase() >= 1 && !minionsAlive() && summonCooldown <= 0f) {
-                startSummon();
+            if (hasAttacked && markReinforcements()) {
+                enter(State.SUMMON);
             } else if (inView && MathUtils.random() < BEAM_CHANCE) {
                 startBeam(target);
             } else {
@@ -335,32 +362,6 @@ public class BombardBoss extends Boss {
             alreadyHit.add(hero);
             hero.takeDamage(BEAM_DAMAGE, x, y);
         }
-    }
-
-    /** Picks the floor tiles the robots will land on, and marks them. */
-    private void startSummon() {
-        enter(State.SUMMON);
-        markLandings(MINIONS);
-    }
-
-    /**
-     * Boss throws an arm up and a column of light comes down on each marked tile, tightening as
-     * the robot arrives. They land together, hard: the pose ending is what plays that.
-     */
-    private void summon() {
-        float arriving = SUMMON_TIME * tempo();
-        if (timer < arriving) {
-            setPose(POSE_SUMMON);
-            showLandings(timer / arriving);
-            return;
-        }
-        landRobots(minions, EnemyType.LANCER);
-        summonCooldown = SUMMON_COOLDOWN;
-        backToRepositioning();
-    }
-
-    private boolean minionsAlive() {
-        return anyStanding(minions);
     }
 
     @Override

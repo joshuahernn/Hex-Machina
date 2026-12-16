@@ -1,5 +1,5 @@
 /**
- * What the two computers say to each other about chests and powerups. The host owns the chests
+ * The messages players send about chests and powerups. The host owns the chests
  * and the floor. A joined player asks it to open a chest; the host hands them any powerup they
  * walk over (it sees where they are), and their own game applies it.
  */
@@ -34,6 +34,7 @@ public class LootMessage {
 
     /** Only the host gives, and only a joined player asks. */
     public boolean isFor(int playerId) {
-        return (kind == Kind.GIVE) == (playerId == Networking.CLIENT_PLAYER_ID);
+        if (kind == Kind.GIVE) return Networking.isClient(playerId);
+        return playerId == Networking.HOST_PLAYER_ID;
     }
 }

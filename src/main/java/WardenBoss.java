@@ -12,6 +12,7 @@ import java.util.ArrayList;
  *  - Charge, from a distance: run in a straight line. If run leads into a wall or a pillar
  *    the boss is stunned for a little while.
  *  - Sweep, (second phase): it swings the hammer in a full circle round itself.
+ *  - After its opening attack it raises the hammer to call in lancers and gunners.
  *  - (third phase) a charge that stops short of a wall is followed at once by another.
  */
 public class WardenBoss extends Boss {
@@ -66,12 +67,13 @@ public class WardenBoss extends Boss {
     private static final float SWEEP_DAMAGE = 22f;
     private static final float HAMMER_SIDE = -90f; // In the sweep pose the hammer points to the boss's right.
 
-    private enum State { CHASE, SLAM, CHARGE_WINDUP, CHARGE_RUN, REEL, SWEEP }
+    private enum State { CHASE, SLAM, CHARGE_WINDUP, CHARGE_RUN, REEL, SWEEP, SUMMON }
 
     private State state = State.CHASE;
     private float timer; // seconds in the current state
     private float pause; // seconds before the next attack may start
     private float chargeCooldown;
+    private boolean hasAttacked;
     private float aimAngle;
     private boolean struck;
     private float runLeft; // how far the charge still has to go
@@ -80,6 +82,7 @@ public class WardenBoss extends Boss {
     private boolean chained; // this charge follows straight on from another
     private float reelTime;
     private float sweepStart; // which way the hammer pointed when the swing began
+    private boolean sweepWindingUp;
     private final ArrayList<Hero> alreadyHit = new ArrayList<>();
 
     public WardenBoss(int id, Art art, TileMap tileMap, GameWorld world, GridPoint2 spawnTile) {
@@ -96,14 +99,34 @@ public class WardenBoss extends Boss {
         state = State.CHASE;
         pause = 0f;
         chargeCooldown = 0f;
+        hasAttacked = false;
+    }
+
+    @Override
+    void updateSounds() {
+        super.updateSounds();
+        // The warning vanishes when the hammer starts moving, but the pose stays the same.
+        if (sweepWindingUp && getPose() == POSE_SWEEP && warningKind == WARNING_NONE) {
+            SoundCue.QUICK_SWING.playAt(x, y, 1.5f);
+        }
+        sweepWindingUp = getPose() == POSE_SWEEP && warningKind == WARNING_CIRCLE;
     }
 
     @Override
     protected void poseChanged(int before, int after) {
         if (after == POSE_SLAM_DOWN) {
+            SoundCue.WARDEN_SLAM.playAt(warningX, warningY);
             world.playEffect(EffectType.SHOCKWAVE, warningX, warningY, 0f, true);
             MapCamera.shakeAt(warningX, warningY, SLAM_SHAKE);
-        } else if (after == POSE_REEL && (before == POSE_CHARGE_RUN_A || before == POSE_CHARGE_RUN_B)) {
+        } else if (after == POSE_CHARGE_RUN_A) {
+            // The two running poses alternate every 0.09 seconds. One thud per pair.
+            SoundCue.WARDEN_STRIDE.playAt(x, y);
+        } else if (after == POSE_REEL && (before == POSE_CHARGE_RUN_A || before == POSE_CHARGE_RUN_B
+                || before == POSE_CHARGE_BRACE)) {
+            // Guests know the measured charge length. A full run ends with a skid.
+            if (reelTime == CRASH_STUN || warningLength < CHARGE_MAX_DISTANCE) {
+                SoundCue.WARDEN_CRASH.playAt(x, y);
+            }
             world.playEffect(EffectType.SHOCKWAVE, x, y, 0f, true);
             MapCamera.shakeAt(x, y, CRASH_SHAKE);
         }
@@ -111,9 +134,10 @@ public class WardenBoss extends Boss {
 
     @Override
     protected void think(float deltaSeconds, Hero target, ArrayList<Hero> heroes) {
-        timer += deltaSeconds;
-        pause = Math.max(0f, pause - deltaSeconds);
-        chargeCooldown = Math.max(0f, chargeCooldown - deltaSeconds);
+        float attackDelta = deltaSeconds * PartyDifficulty.ATTACK_SPEED;
+        timer += state == State.CHARGE_RUN || state == State.REEL ? deltaSeconds : attackDelta;
+        pause = Math.max(0f, pause - attackDelta);
+        chargeCooldown = Math.max(0f, chargeCooldown - attackDelta);
         switch (state) {
             case CHASE:
                 chase(deltaSeconds, target);
@@ -133,6 +157,9 @@ public class WardenBoss extends Boss {
             case SWEEP:
                 sweep(heroes);
                 break;
+            case SUMMON:
+                if (updateSummon(timer, POSE_SLAM_HIGH)) backToChase();
+                break;
         }
     }
 
@@ -144,6 +171,7 @@ public class WardenBoss extends Boss {
     }
 
     private void backToChase() {
+        hasAttacked = true;
         enter(State.CHASE);
         setPose(NO_POSE);
         warningKind = WARNING_NONE;
@@ -154,6 +182,11 @@ public class WardenBoss extends Boss {
         setPose(NO_POSE);
         warningKind = WARNING_NONE;
         if (target == null) return;
+        if (pause <= 0f && hasAttacked && markReinforcements()) {
+            lookToward(target.getX(), target.getY());
+            enter(State.SUMMON);
+            return;
+        }
         float distance = distanceTo(target);
         boolean inView = tileMap.hasClearLine(x, y, target.getX(), target.getY());
         if (pause <= 0f && inView) {
@@ -188,7 +221,7 @@ public class WardenBoss extends Boss {
             warningY = y + MathUtils.sinDeg(aimAngle) * SLAM_REACH;
             warningRadius = SLAM_RADIUS;
             warningProgress = timer / windup;
-        } else if (timer < windup + SLAM_DOWN_TIME) {
+        } else if (!struck || timer < windup + SLAM_DOWN_TIME) {
             if (!struck) {
                 struck = true;
                 for (Hero hero : heroes) {
@@ -207,7 +240,8 @@ public class WardenBoss extends Boss {
     }
 
     private void windUpCharge(Hero target) {
-        float windup = (chained ? CHAINED_WINDUP : CHARGE_WINDUP) * tempo();
+        // Apply the minimum warning before the attack speed multiplier.
+        float windup = chained ? Math.max(0.34f, CHAINED_WINDUP * tempo()) : CHARGE_WINDUP * tempo();
         if (target != null && timer < windup * CHARGE_AIM_LOCK) aimAngle = angleTo(target.getX(), target.getY());
         lookAngle = aimAngle;
         setPose(POSE_CHARGE_BRACE);

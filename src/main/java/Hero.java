@@ -9,7 +9,6 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.GridPoint2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
@@ -226,15 +225,13 @@ public class Hero {
     private static final String[] FACING_BY_ANGLE = {"e", "ne", "n", "nw", "w", "sw", "s", "se"};
 
     private final HeroClass heroClass;
-    private final Texture texture;
-    private final Texture walkTexture;
+    private final HeroSprite sprite;
+    private final HeroMotion motion;
     private final Texture fistTexture;
     private final Texture pixelTexture; // one white pixel, stretched and tinted to draw the arms
     private final Color sleeveLit;
     private final Color sleeveShade;
     private final Color sleeveOutline;
-    private final Map<String, TextureRegion> facingFrames = new HashMap<>();
-    private final Map<String, TextureRegion[]> walkFrames = new HashMap<>(); // the walk cycle for each facing
     private final Map<String, Integer> facingIndex = new HashMap<>(); // column of each facing in the sprite sheets
     private final TileMap tileMap;
     private final GameWorld world;
@@ -271,7 +268,6 @@ public class Hero {
     private String facing = "s";
     private float aimAngle = -90f; // Degrees toward the mouse: 0 = east, counterclockwise.
     private boolean moving;
-    private final WalkCycle walk = new WalkCycle();
     private float animationTime;
     private boolean charging;
     private float chargeTime;
@@ -329,8 +325,8 @@ public class Hero {
         this.leftKey = leftKey;
         this.rightKey = rightKey;
 
-        texture = new Texture(Gdx.files.internal(heroClass.spriteFile));
-        walkTexture = new Texture(Gdx.files.internal(heroClass.walkFile));
+        motion = new HeroMotion(heroClass);
+        sprite = new HeroSprite(heroClass);
         Pixmap fistPixmap = new Pixmap(Gdx.files.internal(heroClass.fistFile));
         fistTexture = new Texture(fistPixmap);
         sleeveLit = new Color(fistPixmap.getPixel(SLEEVE_COLUMN, SLEEVE_LIT_ROW));
@@ -342,15 +338,8 @@ public class Hero {
         whitePixel.fill();
         pixelTexture = new Texture(whitePixel);
         whitePixel.dispose();
-        int walkSteps = walkTexture.getHeight() / FRAME_HEIGHT;
         for (int i = 0; i < STRIP_ORDER.length; i++) {
             facingIndex.put(STRIP_ORDER[i], i);
-            facingFrames.put(STRIP_ORDER[i], new TextureRegion(texture, i * FRAME_WIDTH, 0, FRAME_WIDTH, FRAME_HEIGHT));
-            TextureRegion[] cycle = new TextureRegion[walkSteps];
-            for (int step = 0; step < walkSteps; step++) {
-                cycle[step] = new TextureRegion(walkTexture, i * FRAME_WIDTH, step * FRAME_HEIGHT, FRAME_WIDTH, FRAME_HEIGHT);
-            }
-            walkFrames.put(STRIP_ORDER[i], cycle);
         }
         setSpawn(spawnTile);
 
@@ -370,6 +359,7 @@ public class Hero {
         x = spawnTile.x * TileMap.TILE_SIZE + TileMap.TILE_SIZE / 2f;
         y = tileMap.standingY(spawnTile.x, spawnTile.y, HITBOX_HEIGHT);
         knockbackX = knockbackY = 0f;
+        motion.reset(x, y);
     }
 
     // Entering a later arena changes only where the next respawn will happen.
@@ -861,7 +851,14 @@ public class Hero {
         // Keep the stride across quick turns. Sliding along a wall only counts the distance traveled.
         boolean walking = x != startX || y != startY;
         updateWalk(walking, animationTime + WalkCycle.travel(x - startX, y - startY));
-        walk.blend(walking, deltaSeconds);
+        updateMotion(deltaSeconds);
+    }
+
+    // Sample once per displayed frame, after movement or the final interpolated network position.
+    void updateMotion(float deltaSeconds) {
+        boolean attacking = swingTime >= 0f || punchTimer > 0f || quickDraw >= 0f || lungeTimer > 0f
+                || (charging && chargeTime >= CHARGE_SHOWN_AFTER);
+        motion.update(deltaSeconds, x, y, facingIndex.get(facing), animationTime, moving, blocking, attacking, swingTime);
     }
 
     public HeroClass getHeroClass() {
@@ -983,6 +980,7 @@ public class Hero {
         if (tileMap.overlapsSolid(newX, newY + HITBOX_HEIGHT / 2f, HITBOX_WIDTH, HITBOX_HEIGHT)) return false;
         x = newX;
         y = newY;
+        motion.reset(x, y);
         knockbackX = knockbackY = 0f;
         saveCheckpoint(tileMap.checkpointAt(x, y));
         return true;
@@ -1052,7 +1050,6 @@ public class Hero {
 
     public void updateRemoteAttacks(float deltaSeconds) {
         advanceAttacks(deltaSeconds, false);
-        walk.blend(moving, deltaSeconds);
     }
 
     public void playRemoteAttack(PlayerState state) {
@@ -1125,6 +1122,7 @@ public class Hero {
         chargeTime = state.chargeTime;
         health = state.health;
         saveCheckpoint(state.checkpoint);
+        if (respawns != state.respawns) motion.reset(x, y);
         respawns = state.respawns;
         hidden = state.hidden;
         oneHitKills = state.oneHitKills;
@@ -1133,13 +1131,11 @@ public class Hero {
 
     public void draw(SpriteBatch batch) {
         int column = facingIndex.get(facing);
-        walk.sample(animationTime, moving, column == 2 || column == 6);
-        TextureRegion sprite = moving ? walkFrames.get(facing)[walk.frame] : facingFrames.get(facing);
         float drawX = x - FRAME_WIDTH / 2f;
         float drawY = y - FEET_OFFSET;
-        float bodyX = drawX + walk.sway;
-        float bodyY = drawY + walk.lift;
-        float weaponLift = walk.handLift;
+        float bodyX = drawX + motion.bodyX;
+        float bodyY = drawY + motion.bodyY;
+        float weaponLift = motion.handLift;
         float aimDirectionX = MathUtils.cosDeg(aimAngle);
         float aimDirectionY = MathUtils.sinDeg(aimAngle);
 
@@ -1186,6 +1182,8 @@ public class Hero {
         float weaponX = bodyX + Math.round(aimDirectionX * lunge) + Math.round(MathUtils.cosDeg(FACING_ANGLE[column]) * bowPush)
                 - (column == FACING_CAMERA ? Math.round(bowInset) : 0);
         float weaponY = drawY + weaponLift + Math.round(aimDirectionY * lunge) + Math.round(MathUtils.sinDeg(FACING_ANGLE[column]) * bowPush) + Math.round(bowRaise);
+        weaponX += motion.handSway;
+        if (weapon != null && weapon.type == WeaponType.MELEE) tilt += motion.tilt;
         boolean facingCamera = MathUtils.sinDeg(FACING_ANGLE[column]) < 0f;
         float swordRaised = 0f; // how far a sword has been raised for a heavy attack, 0 to 1
         if (weapon != null && weapon.type == WeaponType.MELEE && chargeShown && !swinging) {
@@ -1222,6 +1220,8 @@ public class Hero {
         // hands on a weapon it is slung on the back.
         HeldSprite shieldSprite = blocking ? offHandBlockSprite : offHandSprite;
         if (offHand != null && !offHandShown()) shieldSprite = offHandStowedSprite;
+        float shieldX = bodyX + (offHandShown() ? motion.shieldX : 0f);
+        float shieldY = bodyY + (offHandShown() ? motion.shieldY : 0f);
 
         // The right arm: on the weapon, punching, on a bowstring, or hanging.
         // The bow's sheets for facing down-left and up-right are mirror images of down-right and
@@ -1267,7 +1267,7 @@ public class Hero {
             leftHand.set(weaponX + weaponGripMarker.getTipX(column), weaponY + weaponGripMarker.getTipY(column) - STRING_HAND_DROP);
             leftBehind = weaponBehind;
         } else if (offHandShown()) {
-            leftHand.set(bodyX + shieldSprite.getGripX(column), bodyY + shieldSprite.getGripY(column));
+            leftHand.set(shieldX + shieldSprite.getGripX(column), shieldY + shieldSprite.getGripY(column));
             leftBehind = shieldSprite.isBehindBody(column);
         }
 
@@ -1282,13 +1282,13 @@ public class Hero {
         // Everything on the far side of the body, then the body, then everything on the near side.
         for (int pass = 0; pass < 2; pass++) {
             boolean behind = pass == 0;
-            if (!behind) batch.draw(sprite, drawX + walk.offsetX, drawY + walk.offsetY);
+            if (!behind) sprite.draw(batch, motion, x, y);
 
             // On the far side the shield is beyond the arm that carries it; on the near side it covers that arm.
-            if (offHand != null && behind) shieldSprite.drawBehind(batch, column, bodyX, bodyY);
+            if (offHand != null && behind) shieldSprite.drawBehind(batch, column, shieldX, shieldY);
             // The arm holding a bow is behind the bow: the bow is drawn over it.
             if (leftBehind == behind) drawLimb(batch, leftShoulderX, shoulderY, leftHand.x, leftHand.y);
-            if (offHand != null && !behind) shieldSprite.drawInFront(batch, column, bodyX, bodyY);
+            if (offHand != null && !behind) shieldSprite.drawInFront(batch, column, shieldX, shieldY);
 
             // Facing the camera a sword is held up in front of the arm: the arm goes behind it, and
             // only the hand is drawn over it, closed round the grip. Where the sword arm is the
@@ -1628,8 +1628,7 @@ public class Hero {
 
     public void dispose() {
         if (isLocalPlayer() && charging) stopChargeSounds();
-        texture.dispose();
-        walkTexture.dispose();
+        sprite.dispose();
         fistTexture.dispose();
         pixelTexture.dispose();
         disposeWeaponSprites();

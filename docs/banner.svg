@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 400" width="1600" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">Hex Machina</title>
+  <desc id="desc">A co-op dungeon crawler built with Java, libGDX and Gradle. A plumed knight's helmet sits in the center of a mechanical gear.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1600" height="400" rx="24"/></clipPath>
+    <radialGradient id="backdrop" cx="80%" cy="52%" r="75%">
+      <stop stop-color="#182e4c"/>
+      <stop offset=".58" stop-color="#111c35"/>
+      <stop offset="1" stop-color="#101830"/>
+    </radialGradient>
+    <path id="star" d="M-3-14H3V-6H6V-3H14V3H6V6H3V14H-3V6H-6V3H-14V-3H-6V-6H-3Z"/>
+    <path id="bolt" d="M-8-13H8L15 0 8 13H-8L-15 0Z"/>
+    <g id="cog">
+      <path d="M-22-167H22L26-144 50-137 65-155 103-133 95-111 112-94 134-102 156-64 138-49 144-26 167-22V22L144 26 138 49 156 64 134 102 112 94 95 111 103 133 65 155 50 137 26 144 22 167H-22L-26 144-50 137-65 155-103 133-95 111-112 94-134 102-156 64-138 49-144 26-167 22V-22L-144-26-138-49-156-64-134-102-112-94-95-111-103-133-65-155-50-137-26-144Z"/>
+      <circle r="119"/>
+    </g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1600" height="400" fill="url(#backdrop)"/>
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="700">
+      <text x="76" y="74" font-size="23" letter-spacing="4.4" fill="#8bdce8">CO-OP DUNGEON CRAWLER</text>
+      <text x="68" y="209" font-size="132" letter-spacing="-5" fill="#fff9eb">Hex Machina</text>
+      <text x="76" y="270" font-size="34" font-weight="400" fill="#d6e2f2">Defeat three bosses and escape together.</text>
+      <path stroke="#ffc26e" stroke-width="5" d="M77 332h48"/>
+      <text x="147" y="340" font-size="23" letter-spacing="2.8" fill="#8bdce8">JAVA / LIBGDX / GRADLE</text>
+    </g>
+    <g transform="translate(1270 200)" stroke-linejoin="round">
+      <g fill="none" stroke="#426783" stroke-width="2">
+        <path d="M-116-66l-68-40h-91m180 201-66 38h-83m338-235 48-28h80M98 84l77 44h100"/>
+        <path d="M-166-24h-92l-20 20h-66m503 40h77l19-19h78" opacity=".7"/>
+        <circle r="190" stroke-dasharray="3 12" stroke-width="5"/>
+        <circle cx="-275" cy="-106" r="5"/><circle cx="-244" cy="133" r="5"/>
+        <circle cx="222" cy="-130" r="5"/><circle cx="275" cy="128" r="5"/>
+      </g>
+      <g stroke="#60a4bd" stroke-width="3.5" fill="#17334c">
+        <use xlink:href="#cog"/>
+        <circle r="110" stroke="#325575" stroke-width="2" fill="#101c33"/>
+        <circle cx="-135" r="6"/><circle cx="135" r="6"/>
+        <circle cy="135" r="6"/><circle cy="-135" r="6"/>
+      </g>
+      <g fill="#ffc271">
+        <use xlink:href="#star" transform="translate(-239 64)"/>
+        <use xlink:href="#star" transform="translate(233 -56) scale(.9)"/>
+        <use xlink:href="#star" transform="translate(-159 -137) scale(.62)"/>
+        <use xlink:href="#star" transform="translate(173 134) scale(.52)"/>
+      </g>
+      <g stroke-width="4" stroke="#ffb27e" fill="#893f51" stroke-linecap="round">
+        <path d="M-3-62C-14-125-68-147-144-121L-127-119C-173-110-196-66-207-46L-168-61-177-45C-143-51-128-79-90-82L-107-72C-64-78-39-87-29-53Z"/>
+        <path d="M-14-71Q-61-150-168-81M-43-88Q-70-110-121-92" stroke="#ed7c65" stroke-width="3" fill="none"/>
+        <path d="M-41-80L-7-92 3-66-32-53Z" fill="#684838" stroke="#ffc26e"/>
+      </g>
+      <g stroke="#a8eff0" stroke-width="4.5" fill="#1d415b" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M-73 38V-2C-73-45-46-74-5-74 31-74 63-46 68-8L77 45 52 71-17 80-74 60Z"/>
+        <path d="M-51-18Q-44-55-13-62" stroke="#65a8bf" stroke-width="4" fill="none"/>
+        <path d="M-28 46L-63 61-32 89 22 103 42 84 3 53Z" fill="#142841"/>
+        <path d="M-72-9L-27-20 86-17 100 2 47 17-25 13-73 21Z" fill="#29556d"/>
+        <path d="M-28 13L48 16 89 6 81 31 42 49-15 32Z" fill="#0a1325" stroke="none"/>
+        <path d="M4 18L44 25 76 17 70 26 44 35 12 27Z" fill="#ffc36d" stroke="none"/>
+        <path d="M-33-11L35-5 85-7" stroke="#5b98b1" stroke-width="3" fill="none"/>
+        <path d="M-20 13L44 42 88 23 81 75 43 104-11 77Z"/>
+        <path d="M44 42L43 104M-7 36L-3 62 4 66 1 40M12 46L15 72 22 76 20 50M31 54L32 80" stroke-width="3.6" fill="none"/>
+        <path d="M58 54L56 75M72 47L69 67" stroke="#67acc0" stroke-width="4"/>
+        <path d="M-64 37L-37 31M-62 48L-37 42" stroke-width="3" stroke="#6fb6c7"/>
+        <use xlink:href="#bolt" transform="translate(-28 2) scale(1.23)" stroke-width="3" fill="#18314a"/>
+        <circle cx="-28" cy="2" r="7" fill="#ffc26e" stroke="none"/>
+      </g>
+    </g>
+  </g>
+</svg>

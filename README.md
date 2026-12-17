@@ -1,73 +1,57 @@
-# Hex Machina
+# ![Hex Machina](docs/banner.svg)
 
-A pixel-art action roguelike designed for three-player co-op, combining maze-like exploration, randomized loot, and challenging combat against robotic enemies.
+**Hex Machina** is a pixel-art dungeon crawler for **1–3 players** built in Java with libGDX. Play solo or host a run on your local network. Two friends can join mid-fight without typing an IP address.
 
-> Working title. Feature descriptions reflect the planned game design and technical scope.
+[Run locally](#run-locally) · [How it works](#how-it-works) · [Team](#team) · [Controls](#controls)
 
-## Overview
+![A Knight swings at the Warden while a Mage and Ranger attack from a distance.](docs/gameplay.gif)
 
-The project centers on a team of human characters navigating interconnected rooms filled with robots, weapons, and unpredictable rewards. Each encounter is intended to test positioning, resource management, and teamwork as enemy difficulty increases throughout a run.
+*The Warden fight from the Knight’s perspective, recorded with three local game instances and scripted inputs.*
 
-The visual direction uses 32 × 32 pixel sprites with a sense of depth in the environment and multidirectional movement. The goal is to pair a readable pixel-art style with fast combat and limited visibility that makes exploration feel tense.
+## The dungeon
 
-## Core Gameplay Loop
+Knights deal **25% more damage** with swords, Mages with staves, and Rangers with bows. Any hero can use any of the [nine weapons](src/main/java/Weapon.java), so a Knight who finds a bow in a chest can trade that bonus for range.
 
-1. Explore maze-like rooms and locate enemies, chests, and routes forward.
-2. Fight robotic enemies while managing health, ammunition, and movement resources.
-3. Collect randomized weapons, armor, and power-ups to strengthen your build.
-4. Keep teammates alive and revive downed players before their timers expire.
-5. Take on a boss in each of three stages, with keys awarded for defeating bosses.
+Bait the **Warden** into charging a pillar, take cover from the **Bombard’s** sweeping beam, and dodge the **Archon’s** homing orbs. Each boss room is a checkpoint. Defeat each boss for a gate key, then gather at the exit to escape together.
 
-## Gameplay Design
+## How it works
 
-### Cooperative Survival
+- The game sends **20 position updates per second**. The [network queue](src/main/java/Networking.java) replaces stale positions but preserves attacks. A [50 ms buffer](src/main/java/RemotePlayerBuffer.java) smooths movement between updates and plays each swing once.
+- When a teammate joins, the [host](src/main/java/GameWorld.java) **increases enemy health and attack speed** while preserving each boss’s remaining health percentage. [Difficulty](src/main/java/PartyDifficulty.java) stays at the highest level reached, even if someone disconnects.
+- **Movement and aim are independent**, so heroes can backpedal while attacking. [Distance traveled](src/main/java/HeroMotion.java) drives each stride, and the [sprite renderer](src/main/java/HeroSprite.java) lets the cape trail behind the body during turns.
 
-- Encounters designed around a challenging three-player experience.
-- Human characters with basic customization and name tags for identification.
-- A downed state that allows players to crawl while waiting for a teammate to revive them.
-- Limited visibility that encourages coordination and awareness.
+## Team
 
-### Combat and Equipment
-
-- Ranged and melee weapons spanning conventional and fantasy designs.
-- Ammunition management for applicable weapons.
-- Armor, buffs, and weapon scaling to support progression during a run.
-- Randomized chest rewards that encourage players to adapt their equipment choices.
-- Crosshair aiming and sprinting as part of the planned combat controls.
-
-### Enemies and Encounters
-
-- Multiple robotic enemy types with increasing difficulty.
-- Stronger variants of regular enemies serving as minibosses.
-- Three stage bosses that anchor the run's progression.
-
-## Technical Scope
-
-Development is organized into sprints around interconnected gameplay systems:
-
-| Area | Planned Work |
+| Developer | Contributions |
 | --- | --- |
-| Multiplayer | Host-based networking and cooperative player interactions |
-| Player systems | Multidirectional movement, aiming, health, sprinting, and revival |
-| Enemy AI | Pathfinding, behavior states, enemy variants, and boss encounters |
-| Combat | Collision detection, projectiles, melee and ranged weapons, and damage handling |
-| Progression | Chest rewards, equipment, buffs, and weapon scaling |
-| World and presentation | Room layouts, pixel sprites, visibility, and gameplay UI |
+| [Joshua Hernandez](https://github.com/joshuahernn) | [Three-player networking](https://github.com/joshuahernn/Hex-Machina/pull/46), [enemy scaling, checkpoints, and audio](https://github.com/joshuahernn/Hex-Machina/pull/49), [player animation](https://github.com/joshuahernn/Hex-Machina/pull/52) |
+| [SimplySurge](https://github.com/SimplySurge) | [Map and camera](https://github.com/joshuahernn/Hex-Machina/pull/39), [weapon mechanics](https://github.com/joshuahernn/Hex-Machina/pull/40), [enemy AI](https://github.com/joshuahernn/Hex-Machina/pull/42), [boss fights](https://github.com/joshuahernn/Hex-Machina/pull/44), [HUD and dungeon exit](https://github.com/joshuahernn/Hex-Machina/pull/45) |
+| [Max Wang](https://github.com/Max-Wang475) | [Menus](https://github.com/joshuahernn/Hex-Machina/pull/48), [chests, weapon drops, and power-ups](https://github.com/joshuahernn/Hex-Machina/pull/50) |
 
-## Roadmap
+## Run locally
 
-### Core Playable Experience
+We used **JDK 25** on Windows 11. Clone [Hex Machina](https://github.com/joshuahernn/Hex-Machina), open the repository folder in a terminal, and run the included Gradle wrapper.
 
-Establish a playable foundation with a basic map, responsive movement, enemy pathfinding, collision, health, and a small weapon selection. Build on that foundation with chest rewards, additional enemy types, boss encounters, cooperative networking, and the revival system.
+```powershell
+.\gradlew.bat run
+```
 
-### Future Expansion
+On Linux, use `./gradlew run`.
 
-- Character classes with distinct starting weapons, buffs, and item bonuses.
-- Procedurally generated maps.
-- Shops, traps, and portals.
-- More advanced enemy and boss behaviors.
-- Optional friendly fire.
-- Endless mode and additional game modes, including PvP.
-- Story and world-building elements.
+Select **Start Game** and choose a class. For **LAN co-op**, enter the dungeon on each computer using the same game version. One player presses `H` to host, then the others press `J` to join.
 
-Expansion features remain stretch goals, with priority given to a cohesive core combat and co-op experience.
+If a guest can’t find the host, check that the network allows devices to communicate. [LAN discovery](src/main/java/LanDiscovery.java) uses UDP broadcast and [game traffic](src/main/java/Networking.java) uses TCP, both on port `54555`.
+
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Move and aim | `W` `A` `S` `D` to move, mouse to aim |
+| Attack | Left-click for a light attack, hold and release for a heavy attack |
+| Block | Hold right-click with a shield equipped. Bows prevent blocking. |
+| Open a chest or pick up a weapon | `E` |
+| Drop a weapon | `Q` |
+| Toggle controls or fullscreen | `C` for controls, `F11` for fullscreen |
+| Return to the menu | `Esc` |
+
+[Project design document](CS447%20Project%202%20Design%20Document.pdf) · [Music credits](src/main/resources/music/CREDITS.md) · [Sound credits](src/main/resources/sounds/CREDITS.md)
